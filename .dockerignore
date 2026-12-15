@@ -1,0 +1,6 @@
+*
+!server
+!server/*.cjs
+!src
+!src/duel.js
+!src/decks.js

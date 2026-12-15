@@ -1,0 +1,247 @@
+// A two-seat sequencing exercise. Only the host holds full states. Never send
+// them to clients: view() is an allowlist, including for the player on turn.
+;(function (root) {
+  'use strict'
+  const node = typeof module !== 'undefined' && module.exports
+  if (node) require('./decks.js')
+  const {samples, expand} = root.Decks
+  const copy = value => JSON.parse(JSON.stringify(value))
+  const seatOK = seat => seat === 0 || seat === 1
+  const validIndex = (i, rows) => Number.isInteger(i) && i >= 0 && i < rows.length
+  const check = (ok, message) => { if (!ok) throw new Error(message) }
+  const player = seat => 'Player ' + (seat + 1)
+  const plain = x => x !== null && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype
+  const fields = (obj, keys) => plain(obj) && Object.keys(obj).length === keys.length &&
+    keys.every(key => Object.hasOwn(obj,key))
+
+  function shuffle(cards) {
+    const random = root.crypto.getRandomValues(new Uint32Array(cards.length))
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor((random[i] / 4294967296) * (i + 1))
+      ;[cards[i],cards[j]] = [cards[j],cards[i]]
+    }
+    return cards
+  }
+
+  function deal(deck) {
+    check(validIndex(deck,samples), 'Choose a practice deck.')
+    const cards = shuffle(expand(samples[deck].main))
+    const lands = cards.filter(c => c.kind === 'land')
+    const spells = cards.filter(c => c.kind !== 'land')
+    const cheap = spells.findIndex(c => c.kind === 'threat' && c.cost <= 2)
+    check(lands.length >= 3 && cheap >= 0 && spells.length >= 4, 'Incomplete practice deck.')
+    const hand = [...lands.splice(0,3),...spells.splice(cheap,1),...spells.splice(0,3)]
+    return {
+      deck, life:20, lands:0, mana:0, landPlayed:false,
+      board:[], hand, library:shuffle([...lands,...spells])
+    }
+  }
+
+  function log(s, seat, message) {
+    s.log.push('T' + s.turn + ' · ' + player(seat) + ' · ' + message)
+    if (s.log.length > 120) s.log.shift()
+  }
+
+  function start({decks=[0,1],first=root.crypto.getRandomValues(new Uint8Array(1))[0] % 2}={}) {
+    check(seatOK(first), 'Invalid starting seat.')
+    check(Array.isArray(decks) && decks.length === 2, 'Choose two practice decks.')
+    const s = {
+      players:[deal(decks[0]),deal(decks[1])],
+      turn:1, phase:'main', active:first, actor:first, winner:null, version:0,
+      log:[], attackers:[], blocks:[]
+    }
+    log(s,first,'Goes first')
+    return s
+  }
+
+  function view(s, seat=null) {
+    const players = s.players.map((p,index) => ({
+      deck:p.deck, life:p.life, lands:p.lands, mana:p.mana, landPlayed:p.landPlayed,
+      board:p.board, handCount:p.hand.length, libraryCount:p.library.length,
+      ...(seat === index ? {hand:p.hand} : {})
+    }))
+    return copy({
+      turn:s.turn, phase:s.phase, active:s.active, actor:s.actor, winner:s.winner,
+      version:s.version, log:s.log, attackers:s.attackers, blocks:s.blocks, players
+    })
+  }
+
+  function finish(s, winner) {
+    s.phase = 'done'
+    s.winner = winner
+    if (winner === null) log(s,s.active,'Reached the 100-turn limit · Draw')
+    else log(s,winner,'Won the duel')
+  }
+
+  function draw(s,seat,n) {
+    const p = s.players[seat]
+    for (let i=0; i<n; i++) {
+      if (!p.library.length) {
+        log(s,seat,'Ran out of cards')
+        finish(s,1-seat)
+        return
+      }
+      p.hand.push(p.library.shift())
+    }
+    log(s,seat,n === 1 ? 'Drew a card' : 'Drew two cards')
+  }
+
+  function canPlay(s,seat,index) {
+    if (s.phase !== 'main' || !seatOK(seat) || s.actor !== seat) return false
+    const p = s.players[seat]
+    if (!p.hand || !validIndex(index,p.hand)) return false
+    const c = p.hand[index]
+    return c.kind === 'land' ? !p.landPlayed :
+      c.cost <= p.mana && (c.kind !== 'removal' || s.players[1-seat].board.length > 0)
+  }
+
+  function play(s,seat,index) {
+    check(canPlay(s,seat,index),'That card cannot be played right now.')
+    const p = s.players[seat], rival = s.players[1-seat]
+    const [c] = p.hand.splice(index,1)
+    log(s,seat,'Played ' + c.name)
+    p.mana -= c.cost
+    switch (c.kind) {
+      case 'land':
+        p.lands++
+        p.mana++
+        p.landPlayed = true
+        break
+      case 'threat':
+        p.board.push({...c,ready:false,tapped:false})
+        break
+      case 'burn':
+        rival.life = Math.max(0,rival.life-3)
+        log(s,seat,'Dealt 3 damage')
+        if (!rival.life) finish(s,seat)
+        break
+      case 'removal': {
+        const target = [...rival.board].sort((a,b) => b.power-a.power || b.toughness-a.toughness)[0]
+        rival.board.splice(rival.board.indexOf(target),1)
+        log(s,seat,'Removed ' + target.name)
+        break
+      }
+      case 'draw': draw(s,seat,2); break
+      default: throw new Error('Unknown card profile.')
+    }
+  }
+
+  function next(s) {
+    if (s.turn >= 100) return finish(s,null)
+    s.active = 1-s.active
+    s.actor = s.active
+    s.phase = 'main'
+    s.turn++
+    s.attackers = []
+    s.blocks = []
+    const p = s.players[s.active]
+    for (const c of p.board) {
+      c.ready = true
+      c.tapped = false
+    }
+    p.mana = p.lands
+    p.landPlayed = false
+    draw(s,s.active,1)
+  }
+
+  // Preview and resolution share the same pairing logic. Each blocker can
+  // intercept exactly one attacker. Survivors don't carry damage forward.
+  function combat(s,blocks) {
+    check(s.phase === 'block','No incoming attack.')
+    const offense = s.players[s.active].board, defense = s.players[1-s.active].board
+    check(Array.isArray(blocks) && blocks.length <= s.attackers.length,'Invalid block assignments.')
+    const pairs = new Map(), used = new Set()
+    for (const pair of blocks) {
+      check(fields(pair,['attacker','blocker']),'Invalid block assignment.')
+      const {attacker,blocker} = pair
+      check(s.attackers.includes(attacker) && !pairs.has(attacker),'Choose one block per attacker.')
+      check(validIndex(blocker,defense) && !defense[blocker].tapped && !used.has(blocker),
+        'Choose an available blocker.')
+      pairs.set(attacker,blocker)
+      used.add(blocker)
+    }
+    const attackLosses = new Set(), blockLosses = new Set()
+    let damage = 0
+    for (const i of s.attackers) {
+      const a = offense[i]
+      if (!pairs.has(i)) {
+        damage += a.power
+        continue
+      }
+      const j = pairs.get(i), b = defense[j]
+      if (a.power >= b.toughness) blockLosses.add(j)
+      if (b.power >= a.toughness) attackLosses.add(i)
+    }
+    return {damage,attackLosses,blockLosses,pairs}
+  }
+
+  function preview(s,blocks=[]) {
+    const {damage,attackLosses,blockLosses} = combat(s,blocks)
+    return {damage,attackLosses:attackLosses.size,blockLosses:blockLosses.size}
+  }
+
+  function resolve(s,blocks) {
+    const {damage,attackLosses,blockLosses,pairs} = combat(s,blocks)
+    const p = s.players[s.active], rival = s.players[1-s.active]
+    for (const [attacker,blocker] of pairs) {
+      log(s,1-s.active,rival.board[blocker].name + ' blocked ' + p.board[attacker].name)
+    }
+    for (const [seat,losses] of [[s.active,attackLosses],[1-s.active,blockLosses]]) {
+      const team = s.players[seat]
+      for (const i of losses) log(s,seat,'Lost ' + team.board[i].name)
+      team.board = team.board.filter((_,i) => !losses.has(i))
+    }
+    rival.life = Math.max(0,rival.life-damage)
+    log(s,s.active,'Dealt ' + damage + ' combat damage')
+    s.attackers = []
+    s.blocks = []
+    if (!rival.life) finish(s,s.active)
+    else next(s)
+  }
+
+  function attack(s,indices) {
+    const board = s.players[s.active].board
+    check(Array.isArray(indices) && indices.length <= board.length,'Invalid attack.')
+    for (const i of indices) {
+      check(validIndex(i,board) && board[i].ready && !board[i].tapped,'Choose a ready attacker.')
+      board[i].ready = false
+      board[i].tapped = true
+      s.attackers.push(i)
+      log(s,s.active,'Attacked with ' + board[i].name)
+    }
+    if (!indices.length) {
+      log(s,s.active,'Passed without attacking')
+      return next(s)
+    }
+    s.phase = 'block'
+    s.actor = 1-s.active
+    if (!s.players[s.actor].board.some(c => !c.tapped)) resolve(s,[])
+  }
+
+  // Only the authenticated seat and a small, exact command are accepted.
+  // A rejected command must leave the host's canonical copy untouched.
+  function act(state,seat,action) {
+    check(state.phase !== 'done','This duel has ended.')
+    check(seatOK(seat) && plain(action) && Object.hasOwn(action,'type'),'Invalid action.')
+    const s = copy(state)
+    if (fields(action,['type']) && action.type === 'concede') {
+      log(s,seat,'Conceded')
+      finish(s,1-seat)
+    } else {
+      check(seat === s.actor,'Wait for your turn.')
+      if (s.phase === 'main' && action.type === 'play' && fields(action,['type','index']))
+        play(s,seat,action.index)
+      else if (s.phase === 'main' && action.type === 'end' && fields(action,['type','attackers']))
+        attack(s,action.attackers)
+      else if (s.phase === 'block' && action.type === 'block' && fields(action,['type','blocks']))
+        resolve(s,action.blocks)
+      else throw new Error('Invalid action for this phase.')
+    }
+    s.version++
+    return s
+  }
+
+  const Duel = {start,act,view,canPlay,preview}
+  if (node) module.exports = Duel
+  else root.Duel = Duel
+})(globalThis)

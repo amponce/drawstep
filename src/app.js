@@ -15,7 +15,8 @@ function toast(msg){$('toast').textContent=msg;$('toast').className='show';clear
 function save(k,d){try{localStorage.setItem('drawstep.'+k,JSON.stringify(d))}catch{toast("Storage unavailable. Changes will last until you close this page.")}}
 let prefs=get('prefs',def), lists=[...Decks.samples,...get('custom',[])], selected=get('selected',0), historyRows=get('history',[])
 if(!lists[selected])selected=0
-let tab='Practice',s=get('current',null),undo,edit,editIndex,confirmation,visibleCards=[],modalAction
+const sections={'#learn':'Learn','#train':'Train','#compete':'Compete','#analyze':'History','#decks':'My decks','#play':'Practice'}
+let tab=Online.invite?'Compete':sections[location.hash]||'Practice',s=get('current',null),undo,edit,editIndex,confirmation,visibleCards=[],modalAction
 const now=()=>Date.now()
 function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
 const elapsed=()=>Math.max(0,Math.floor(((s.paused||now())-s.start)/1000))
@@ -25,8 +26,10 @@ function tick(){
  const e=elapsed(), el=$('time')
  if(el)el.textContent=format(e)
  if(s.mode===2 && !s.paused && e>=s.limit && !s.done){
-   close();s.done=true;s.paused=now();s.timeout=true
-   finishMatch();tab='Practice';render()
+   s.done=true;s.paused=now();s.timeout=true
+   finishMatch()
+   if(tab==='Practice'){close();render()}
+   else{store();toast('Your timed match ended. Review it in Analyze.')}
  }
 }
 setInterval(tick,300)
@@ -75,6 +78,7 @@ function startGame(hand){
  for(const c of [...hand,...s.library])applyTiming(c)
  s.phase='battle'
  s.race=Race.start({hand,library:s.library,opponent:s.opp,onPlay:s.onPlay,wait:!fast})
+ s.race.replay=Replay.start(hand,s.library,s.opp,s.onPlay)
  s.library=[]
 }
 function cardPlan(c,zone,i){
@@ -153,7 +157,12 @@ function newSession(mode,idx=selected){
  close();selected=idx;save('selected',idx);fresh(mode);tab='Practice';render(true)
 }
 function header(){
- $('top').innerHTML=btn('tab:Practice',logo+'Drawstep','brand')+'<nav>'+['Practice','My decks','History'].map((name,i)=>btn('tab:'+name,icon(['practice','deck','history'][i])+name,tab===name?'active':'')).join('')+'</nav><div class="tools">'+btn('help',icon('help',19)+'<span>How to play</span>','','aria-label="How to play"')+'<i></i>'+btn('settings',icon('settings',21),'','aria-label="Settings" title="Settings"')+'</div>'
+ const nav=[['Practice','Play','practice'],['Learn','Learn','learn'],['Train','Train','target'],['Compete','Compete','trophy'],['History','Analyze','chart']]
+ const active=tab==='Tournament'?'Compete':tab
+ $('top').innerHTML=btn('tab:Practice',logo+'Drawstep<em>2.0</em>','brand')+
+ '<nav aria-label="Main">'+nav.map(([id,label,symbol])=>btn('tab:'+id,icon(symbol)+label,active===id?'active':'',active===id?'aria-current="page"':'')).join('')+'</nav>'+
+ '<div class="tools">'+btn('tab:My decks',icon('deck',18)+'<span>My decks</span>','decks '+(tab==='My decks'?'active':''),'aria-label="My decks" title="My decks"')+
+ '<i></i>'+btn('help',icon('help',19),'','aria-label="How to play" title="How to play"')+btn('settings',icon('settings',21),'','aria-label="Settings" title="Settings"')+'</div>'
 }
 function timer(){
  return '<div class="glass timer">'+icon('clock',19)+'<span id="time">'+format(elapsed())+'</span>'+(!s.done?btn('pause',icon(s.paused?'play':'pause',16),'','aria-label="'+(s.paused?'Resume':'Pause')+' timer" title="'+(s.paused?'Resume':'Pause')+' timer"'):'')+'</div>'
@@ -239,10 +248,11 @@ function settings(mode=null){
  modalAction=mode
  const setup=mode!==null
  modal(setup?modes[mode]:'Practice settings','<div class="stack">'+(setup?'<label>Deck<select id="deck">'+lists.map((d,i)=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select></label>':'')+'<label>Starting position<select id="pos">'+options(['Play','Draw','Random'],prefs.pos)+'</select></label>'+(mode!==0?'<label>Simulated opponent<select id="opp">'+options(enemies,prefs.opp)+'</select></label>':'')+(mode===2||!setup?'<label>Round length in minutes<select id="minutes">'+options([5,10,20,30,40,50,60],prefs.minutes)+'</select></label>':'')+
- '<p class="small">'+(mode===2?'The clock includes sideboarding. At zero, this drill ends and compares completed game wins. No extra turns.':mode===1?'Sequence your cards against scripted pressure. Generic mana, simplified effects and automatic blocks.':setup?'Decide whether to keep seven or redraw. Practice choosing which cards go on the bottom.':'Changes apply to your next session. The current hand and timer will stay as they are.')+'</p>'+btn('apply',setup?'Start '+(mode===2?'match':mode===1?'playtest':'drill'):'Save settings','btn primary')+'</div>')
+ '<label>Playtest coaching<select id="guidance">'+options(['Guided','On demand','After game'],prefs.coach||'On demand')+'</select></label>'+
+ (!setup?Effects.settings():'')+'<p class="small">'+(mode===2?'The clock includes sideboarding. At zero, this drill ends and compares completed game wins. No extra turns.':mode===1?'Sequence your cards against scripted pressure. Generic mana, simplified effects and automatic blocks.':setup?'Decide whether to keep seven or redraw. Practice choosing which cards go on the bottom.':'Position, opponent and timer apply to your next session. Coaching and effects update immediately.')+'</p>'+btn('apply',setup?'Start '+(mode===2?'match':mode===1?'playtest':'drill'):'Save settings','btn primary')+'</div>')
 }
 function help(){
- modal('How to play','<div class="stack"><p>Drawstep is an independent Standard practice tool. The three example decks use fictional cards. Import your own list in <b>My decks</b>.</p><h3>Mulligan drill</h3><p>Inspect a card, keep your hand or shuffle and draw seven again. Once you keep, bottom one card for each mulligan. Review the next three draws and your choices in History. The introductory hand is fixed. New hands are shuffled. For a blind test, start Playtest before you see the next draws.</p><h3>Playtest</h3><p>Play a land each turn and spend generic mana. Click cards for rules and play details. Choose Play card or Play land to commit. Use Attack beside a ready creature to attack. The rest block automatically, strongest first. Both sides attack simultaneously, then the scripted opponent acts. The turn log records attacks and blocks when combat resolves. Scroll up to review earlier actions and select Latest to follow play again. Use Skip now for one opponent move, or turn on Fast-forward for all future moves. Both options preserve the full log. Reduce opposing life to zero.</p><h3>Timed match</h3><p>First to two game wins. Adjust your sideboard between games. The practice clock includes sideboarding and stops play at zero. It omits tournament extra turns.</p><small>Profiles simplify card text, timing, zones and colors. This is a sequencing exercise. It cannot adjudicate official games or verify tournament legality. Decks and history stay in this browser.</small><div class="row wrap"><a href="https://magic.wizards.com/en/formats/standard" target="_blank" rel="noopener">Standard rules</a><a href="https://magic.wizards.com/en/news/announcements/london-mulligan-2019-06-03" target="_blank" rel="noopener">London mulligan</a><a href="https://scryfall.com" target="_blank" rel="noopener">Data via Scryfall</a></div><details><summary>About this file and the artwork</summary><p class="small">The offline lookup uses a December 2026 snapshot of Scryfall Standard search results. Card names, types, mana values and creature stats inform practice profiles. Verify the current format before an event.</p><p class="small">Built-in ImageGen created both original images embedded in this file. The prompts follow.</p><p class="small">'+esc(artPrompts[0])+'</p><p class="small">'+esc(artPrompts[1])+'</p></details></div>')
+ modal('How to play','<div class="stack"><p>Drawstep is an independent Standard practice tool. The three example decks use fictional cards. Import your own list in <b>My decks</b>.</p><h3>Mulligan drill</h3><p>Inspect a card, keep your hand or shuffle and draw seven again. Once you keep, bottom one card for each mulligan. Review the next three draws and your choices in Analyze. The introductory hand is fixed. New hands are shuffled. For a blind test, start Playtest before you see the next draws.</p><h3>Playtest</h3><p>Play a land each turn and spend generic mana. Click cards for rules and play details. Choose Play card or Play land to commit. Use Attack beside a ready creature to attack. The rest block automatically, strongest first. Both sides attack simultaneously, then the scripted opponent acts. The turn log records attacks and blocks when combat resolves. Scroll up to review earlier actions and select Latest to follow play again. Use Skip now for one opponent move, or turn on Fast-forward for all future moves. Both options preserve the full log. Reduce opposing life to zero.</p><h3>Timed match</h3><p>First to two game wins. Adjust your sideboard between games. The practice clock includes sideboarding and stops play at zero. It omits tournament extra turns.</p><small>Profiles simplify card text, timing, zones and colors. This is a sequencing exercise. It cannot adjudicate official games or verify tournament legality. Solo decks, notes and replays stay in this browser.</small><h3>Learn and train</h3><p>Learn the basics with guided decisions or solve a daily tactical puzzle. Analyze saves your first-attempt accuracy and lets you replay solo matches with different moves.</p><h3>Compete</h3><p>Invite a friend to a private room, queue for a ranked duel, or pass one device between players. Tournament night tracks Swiss pairings and results locally. Online play sends your nickname, practice deck choice and moves to the match server. Ratings are tied to this browser. Ten minutes without a move forfeits the active seat.</p><div class="row wrap"><a href="https://magic.wizards.com/en/formats/standard" target="_blank" rel="noopener">Standard rules</a><a href="https://magic.wizards.com/en/news/announcements/london-mulligan-2019-06-03" target="_blank" rel="noopener">London mulligan</a><a href="https://scryfall.com" target="_blank" rel="noopener">Data via Scryfall</a></div><details><summary>About this file and the artwork</summary><p class="small">The offline lookup uses a December 2026 snapshot of Scryfall Standard search results. Card names, types, mana values and creature stats inform practice profiles. Verify the current format before an event.</p><p class="small">Built-in ImageGen created both original images embedded in this file. The prompts follow.</p><p class="small">'+esc(artPrompts[0])+'</p><p class="small">'+esc(artPrompts[1])+'</p></details></div>')
 }
 function unit(c,i,ours){
  const waiting=s.race.pending
@@ -287,6 +297,19 @@ function followLog(previous){
  sync()
  feed.addEventListener('scroll',sync)
 }
+function coachTip(b){
+ const p=Race.preview(b),ready=b.board.filter(c=>c.ready)
+ if(b.pending)return 'The opponent acts after combat. Watch the turn log to see how the board changes.'
+ if(p.outgoing>=b.enemyLife&&p.incoming<b.life)return 'You have lethal damage showing. Check your life total before ending the turn.'
+ if(b.life<=p.incoming&&ready.some(c=>c.attacking))return 'You are taking lethal damage. Hold back an attacker and check the combat preview again.'
+ if(!b.landPlayed&&b.hand.some(land))return 'You can play a land. Choose one from your hand to add a mana source for this turn and later turns.'
+ if(Race.intent(b).includes('Clear both boards'))return 'A board clear is coming. Consider saving your next creature so you can rebuild.'
+ if(b.hand.some((c,i)=>c.kind==='burn'&&Race.canPlay(b,i)&&b.enemyLife<=3))return 'Your burn can finish the game before combat. Check the opposing life total.'
+ if(ready.length)return 'Compare sending your strongest creature with keeping it back to block. The preview updates as you choose.'
+ const playable=b.hand.find((c,i)=>Race.canPlay(b,i))
+ if(playable)return 'You can play '+playable.name+'. Inspect the card to see its cost and effect before committing.'
+ return 'No more cards are playable. Check incoming damage and end the turn when you are ready.'
+}
 function battle(){
  const b=s.race,p=Race.preview(b),waiting=!!b.pending
  visibleCards=b.hand
@@ -300,7 +323,8 @@ function battle(){
  preview+
  '<div class="between"><h3>You &nbsp; '+icon('heart')+' '+b.life+'</h3><div class="row wrap"><b class="gold">'+b.mana+' / '+b.lands+' mana</b><small>'+(b.landPlayed?'Land played':'Land available')+' · '+b.library.length+' in library</small></div></div><div class="battleline">'+(b.board.map((c,i)=>unit(c,i,true)).join('')||'<small>Play a creature to build your board.</small>')+'</div>'+
  '<div class="between"><small>'+(waiting?'Skip now finishes only this move.':'Select a creature for details. Use Attack to send it into combat.')+'</small>'+all+'</div></div>'+turnLog(b)+'</div>'+
- '<div class="between wrap"><div class="row"><b>Your hand · '+b.hand.length+'</b>'+ico('showHand','eye','Inspect hand')+'</div><small>Click for details. Highlighted cards are playable.</small></div><div class="pile">'+(b.hand.map((c,i)=>card(c,i,'hand:'+i,Race.canPlay(b,i)?'playable':'dim')).join('')||'<p>Hand empty</p>')+'</div><div class="actions">'+btn('undo',icon('undo',16)+'Undo','btn',undo?'':'disabled')+next+btn('concede','Concede','btn')+'</div></section>'
+ (prefs.coach==='Guided'?'<div class="coach-note">'+icon('hint')+esc(coachTip(b))+'</div>':'')+
+ '<div class="between wrap"><div class="row"><b>Your hand · '+b.hand.length+'</b>'+ico('showHand','eye','Inspect hand')+((prefs.coach||'On demand')==='On demand'?btn('coach',icon('hint',16)+'Hint','coach-trigger'):'')+'</div><small>Click for details. Highlighted cards are playable.</small></div><div class="pile">'+(b.hand.map((c,i)=>card(c,i,'hand:'+i,Race.canPlay(b,i)?'playable':'dim')).join('')||'<p>Hand empty</p>')+'</div><div class="actions">'+btn('undo',icon('undo',16)+'Undo','btn',undo?'':'disabled')+next+btn('concede','Concede','btn')+'</div></section>'
 }
 function finishOpponent(){
  const b=s.race
@@ -319,7 +343,7 @@ function gameResult(){
  if(!b.result)return
  if(b.result==='win')s.wins++
  if(b.result==='loss')s.losses++
- s.games.push({result:b.result,turn:b.turn,log:b.log,life:b.life,enemyLife:b.enemyLife,boarded:s.boarded||[]})
+ s.games.push({result:b.result,turn:b.turn,log:b.log,replay:b.replay,life:b.life,enemyLife:b.enemyLife,boarded:s.boarded||[]})
  if(s.mode===1||s.wins===2||s.losses===2){
    s.done=true;s.paused=s.paused||now();finishMatch()
  }else{s.phase='between';undo=null}
@@ -333,7 +357,7 @@ const verb=v=>({win:'won',loss:'lost',draw:'drawn'})[v]
 function result(){
  const g=s.games.at(-1)
  return '<section class="shell review"><div class="box stack"><div class="between"><span class="eyebrow">'+modes[s.mode]+' vs '+s.opp+'</span>'+timer()+'</div><h2>'+(s.done?(s.timeout?'Time up · ':'')+s.outcome+' · '+s.wins+'–'+s.losses:'Game '+s.round+' '+verb(g.result)+' · '+s.wins+'–'+s.losses)+'</h2><p>'+esc(s.deck.name)+'</p><div>'+s.games.map((g,i)=>btn('log:'+i,'Game '+(i+1)+' · '+verb(g.result)+'<small class="push">Turn '+g.turn+' · Life '+g.life+' / '+g.enemyLife+'</small>'+icon('right',15),'item')).join('')+'</div>'+
- (s.done?'<div class="actions">'+btn('detail:0','Review decisions')+btn('restart','Play again','btn primary')+'</div>':'<p>Adjust your deck for the next game. The match clock is still running.</p>'+btn('sideboard','Sideboard '+icon('arrow'),'btn primary'))+'</div></section>'+(s.done?modeChooser():'')
+ (s.done?'<div class="actions">'+btn('detail:0','Review decisions')+(g?.replay?btn('replay-focus:0:'+(s.games.length-1),icon('play',15)+'Explore replay'):'')+btn('restart','Play again','btn primary')+'</div>':'<p>Adjust your deck for the next game. The match clock is still running.</p>'+btn('sideboard','Sideboard '+icon('arrow'),'btn primary'))+'</div></section>'+(s.done?modeChooser():'')
 }
 function move(from,i){
  const to=from==='main'?'side':'main',c=s.deck[from][i],target=s.deck[to].find(row=>row.name===c.name)
@@ -357,10 +381,6 @@ function sideboard(){
 }
 const names=arr=>esc(arr.map(c=>c.name).join(', ')||'None')
 function logHTML(rows){return '<div class="log">'+turnEntries(rows)+'</div>'}
-function historyView(){
- const drills=historyRows.filter(r=>r.mode===0),matches=historyRows.filter(r=>r.mode===2)
- return '<section class="shell"><h1>History</h1><div class="box stack"><div class="stats">'+stat(drills.length,'Hands kept')+stat(drills.length?Math.round(drills.filter(r=>r.hands[0].mulls).length/drills.length*100)+'%':'—','Mulligan rate')+stat(matches.filter(r=>r.result==='Win').length+' / '+matches.length,'Matches won')+'</div><p class="small">Your last 120 completed sessions on this device.</p><div>'+(historyRows.map((r,i)=>btn('detail:'+i,icon(['cards','practice','trophy'][r.mode],22)+'<span><b>'+esc(r.deck)+'</b><small>'+modes[r.mode]+' · '+new Date(r.at).toLocaleString()+'</small></span><span class="push gold">'+r.result+' '+(r.score||'')+'</span>'+icon('right',16),'item')).join('')||'<div class="empty"><h3>No sessions yet</h3><p>Keep an opening hand or finish a game to record a session.</p></div>')+'</div></div></section>'
-}
 function detail(i){
  const r=historyRows[i]
  modal(modes[r.mode]+' · '+r.result,'<div class="stack"><p>'+esc(r.deck)+(r.mode?' vs '+r.opp:'')+' · '+clock(r.seconds)+(r.timeout?' · Time expired':'')+'</p>'+
@@ -424,23 +444,27 @@ panel.addEventListener('change',e=>{
  }
 })
 function render(top=false){
+ Effects.before()
  const feed=$('turnFeed')
  const previous=feed&&!atLatest(feed)?feed.scrollTop:null
  header()
- $('app').innerHTML=tab==='History'?historyView():tab==='My decks'?decksView():({opening,bottom:opening,battle,review,between:result,result,side:sideboard})[s.phase]()
+ const pages={'My decks':decksView,Learn:()=>Academy.render(tab),Train:()=>Academy.render(tab),History:Replay.render,Compete:Arena.render,Tournament:Tournament.render}
+ const play={opening,bottom:opening,battle,review,between:result,result,side:sideboard}
+ $('app').innerHTML=(pages[tab]||play[s.phase])()
  followLog(previous)
  scheduleOpponent()
  store()
  if(top)scrollTo(0,0)
+ Effects.after()
 }
 function pause(){
  if(s.paused){const delta=now()-s.paused;s.start+=delta;s.handStart+=delta;s.paused=null}
  else s.paused=now()
  render()
 }
-function raceAction(fn){
+function raceAction(fn,playedIndex){
  if(s.paused)pause()
- undo=clone(s.race);fn();gameResult();render()
+ undo=clone(s.race);fn();Replay.capture(undo,s.race,playedIndex);gameResult();render()
 }
 function endHand(){
  if(s.paused)pause()
@@ -450,16 +474,26 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-a]')
  if(!el||el.disabled)return
  const [a,v,w]=el.dataset.a.split(':'),i=Number(v),b=s.race
+ if(a.startsWith('academy-')){
+  if(a==='academy-recommend'||a==='academy-skill')tab='Train'
+  return Academy.action(a,v,w)
+ }
+ if(a.startsWith('replay-')){tab='History';return Replay.action(a,v,w)}
+ if(a.startsWith('arena-'))return Arena.action(a,v,w)
+ if(a.startsWith('tour-'))return Tournament.action(a,v,w)
  switch(a){
- case 'tab':tab=v;render(true);break
+ case 'tournament':tab='Tournament';render(true);break
+ case 'tab':
+  if(v==='History'){tab=v;return Replay.action('replay-back')}
+  tab=v;render(true);break
  case 'close':close();break
  case 'confirm':close();confirmation();break
  case 'help':help();break
  case 'settings':settings();break
  case 'mode':settings(i);break
  case 'apply':{
-  const setup=modalAction,next={pos:$('pos').value,opp:$('opp')?.value||prefs.opp,minutes:Number($('minutes')?.value||prefs.minutes)},idx=Number($('deck')?.value)
-  const apply=()=>{prefs=next;save('prefs',prefs);close();if(setup!==null)newSession(setup,idx);else toast('Settings saved for your next session.')}
+  const setup=modalAction,next={coach:$('guidance').value,pos:$('pos').value,opp:$('opp')?.value||prefs.opp,minutes:Number($('minutes')?.value||prefs.minutes)},idx=Number($('deck')?.value)
+  const apply=()=>{prefs=next;save('prefs',prefs);if(setup===null)Effects.apply();close();if(setup!==null)newSession(setup,idx);else{render();toast('Preferences saved.')}}
   if(setup===null)apply();else guard(apply)
   break
  }
@@ -479,7 +513,8 @@ document.addEventListener('click',e=>{
   s.mode=1;s.done=false;s.paused=null;s.start=now();startGame(s.kept);render(true);break
  case 'hand':inspect(b.hand[i],'hand',i);break
  case 'unit':inspect(b.board[i],'board',i);break
- case 'play':if(Race.canPlay(b,i)){close();raceAction(()=>Race.play(b,i))}break
+ case 'play':if(Race.canPlay(b,i)){close();raceAction(()=>Race.play(b,i),i)}break
+ case 'coach':modal('Playtest coach','<p>'+esc(coachTip(b))+'</p>');break
  case 'showHand':modal('Your hand',b.hand.map((c,j)=>btn('hand:'+j,thumb(c.art)+'<span><b>'+esc(c.name)+' · '+describe(c)+'</b><small>'+effects[c.kind]+'</small></span>','item')).join('')||'<p>No cards in hand.</p>');break
  case 'enemy':inspect(b.enemy[i],'enemy',i);break
  case 'attack':close();raceAction(()=>Race.toggle(b,i));break
@@ -528,4 +563,17 @@ document.addEventListener('click',e=>{
  }
  }
 })
+function openReview(){
+ if(!location.hash.startsWith('#review='))return
+ try{
+  Replay.shared(location.hash.slice(8))
+  tab='History'
+ }catch{toast('Unable to open that replay link.')}
+}
+window.addEventListener('hashchange',()=>{
+ if(location.hash.startsWith('#review=')){openReview();render(true)}
+ else if(sections[location.hash]){tab=sections[location.hash];render(true)}
+})
+openReview()
+Online.init()
 render()

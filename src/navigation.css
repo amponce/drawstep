@@ -1,0 +1,41 @@
+#top nav{gap:clamp(12px,2vw,34px)}
+#top .tools{gap:16px}
+#top .decks{color:var(--cream)}
+#top .decks.active,#top .decks:hover{color:var(--gold)}
+#top button[aria-label="Settings"],#top button[aria-label="How to play"]{width:28px}
+#top .brand{gap:10px}
+#top .brand em{font:600 10px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.5px;color:var(--gold);padding:2px 5px;border:1px solid #e9c17f60;border-radius:5px}
+.coach-note{padding:12px 15px;margin:10px auto;background:#19161eea;border:1px solid #e4bf8044;border-radius:10px;color:#e4dbe9;font-size:14px;text-align:left;display:flex;align-items:center;gap:12px}
+.coach-note svg{color:var(--gold)}
+.coach-trigger{display:flex;gap:7px;margin-left:4px;color:var(--gold);font-size:13px}
+@media(max-width:1190px){
+ #top nav{gap:12px}
+ #top nav button{padding:0 2px;font-size:13px;gap:6px}
+ #top .tools{gap:10px}
+ #top .brand em{display:none}
+}
+@media(max-width:1040px){
+ #top .decks span{display:none}
+ #top nav{left:52%}
+ #top .brand{font-size:23px}
+}
+@media(min-width:821px) and (max-width:955px){
+ #top nav button svg{display:none}
+ #top nav{left:53%}
+}
+@media(max-width:820px){
+ #top{height:104px;align-items:flex-start;padding:9px 4% 0}
+ #top nav{left:0;width:100%;bottom:0;transform:none;height:48px;justify-content:space-evenly;gap:2px}
+ #top nav button{font-size:13px;gap:5px}
+ #top .tools{height:40px;gap:12px}
+ #top .brand em{display:inline}
+ #top .decks span{display:inline}
+ .scene{top:104px}
+}
+@media(max-width:560px){
+ #top nav button{flex-direction:column;font-size:11.5px;min-width:17%;gap:3px}
+ #top nav button svg{display:block;width:17px;height:17px}
+ #top .brand em{display:none}
+ #top .tools{gap:8px}
+}
+@media(max-width:390px){#top .decks span{display:none}}

@@ -4,6 +4,8 @@
   "description": "A browser-based Standard tournament practice trainer",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node --test tests/*.test.cjs"
-  }
+    "test": "node --test tests/*.test.cjs",
+    "start": "node server/http.cjs"
+  },
+  "version": "2.0.0"
 }

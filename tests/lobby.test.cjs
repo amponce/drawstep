@@ -1,0 +1,65 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {lobby}=require('../server/lobby.cjs')
+const user=n=>n.toString(16).padStart(64,'0')
+const setup=(op,name='Ash')=>({op,name,deck:1})
+const sync={op:'sync'}
+test('invitation seats, privacy, actor enforcement, stale moves and reconnects',()=>{
+ const l=lobby(),call=(id,m)=>l.request(user(id),m)
+ const room=call(1,setup('create')).state.room
+ const join={...setup('join','Snow'),room}
+ assert.throws(()=>call(1,join))
+ const guest=call(2,join)
+ assert.throws(()=>call(3,join))
+ const host=call(1,sync)
+ assert.equal(guest.state.view.players[0].hand,undefined)
+ assert.equal(host.state.view.players[1].hand,undefined)
+ assert.equal(guest.state.view.players[1].hand.length,7)
+ assert.ok(!JSON.stringify(host).includes(user(2)))
+ assert.deepEqual(call(1,{...sync,revision:host.revision}),{unchanged:true})
+ const active=host.state.view.actor+1
+ const move={op:'act',version:0,room,action:{type:'play',index:0}}
+ assert.throws(()=>call(3-active,move))
+ assert.throws(()=>call(3,move))
+ const after=call(active,move)
+ assert.equal(after.state.view.version,1)
+ assert.throws(()=>call(active,move))
+ assert.deepEqual(call(active,sync),after)
+ assert.throws(()=>call(active,{op:'leave',room}))
+ call(2,{op:'act',room,version:1,action:{type:'concede'}})
+ assert.equal(call(1,sync).profile.rating,1200)
+ assert.equal(call(1,sync).state.status,'done')
+ assert.equal(call(1,{op:'leave',room}).state,null)
+ assert.equal(call(2,sync).state.view.winner,0)
+ l.close()
+})
+test('ranked queue matches live guests and updates both ratings just once',()=>{
+ let t=100
+ const l=lobby(':memory:',()=>t),call=(id,m)=>l.request(user(id),m)
+ assert.equal(call(1,setup('rank')).state.status,'queued')
+ t+=31000
+ assert.equal(call(2,setup('rank')).state.status,'queued')
+ assert.equal(call(1,sync).state,null)
+ const game=call(3,setup('rank','Snow')).state
+ assert.equal(game.status,'playing')
+ const concede={op:'act',version:0,room:game.room,action:{type:'concede'}}
+ const loss=call(3,concede)
+ assert.equal(loss.profile.rating,1188)
+ assert.equal(loss.state.delta,-12)
+ assert.throws(()=>call(3,concede))
+ assert.equal(call(2,sync).profile.rating,1212)
+ assert.equal(call(2,sync).profile.wins,1)
+ call(2,setup('rank'))
+ const {state}=call(3,setup('rank','Snow'))
+ t+=610000;l.cleanup()
+ assert.equal(call(3,sync).state.view.winner,1-state.view.actor)
+ l.close()
+})
+test('rejects forged profiles, sessions and bad inputs',()=>{
+ const l=lobby()
+ assert.throws(()=>l.request('xyz',sync))
+ assert.throws(()=>l.request(user(1),setup('create','<>')))
+ assert.throws(()=>l.request(user(1),{...setup('create'),deck:4}))
+ assert.equal(l.request(user(1),{...setup('create'),rating:9999}).profile.rating,1200)
+ l.close()
+})
