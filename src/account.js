@@ -1,7 +1,7 @@
-// Session identity comes exclusively from the HttpOnly cookie. Only unsent
-// exercise results are cached locally, under the verified account's ID.
+// Session identity comes exclusively from the HttpOnly cookie. Local drafts
+// and pending writes are scoped to the verified account ID.
 const Account=(()=>{
- const client={enabled:Online.enabled,user:null,busy:false,status:'Guest',restoring:false,init,run,report,expired,duel,statsFromDuel}
+ const client={enabled:Online.enabled,user:null,busy:false,status:'Guest',restoring:false,init,run,report,expired,duel,statsFromDuel,changed}
  let progress=null,work=Promise.resolve(),retry,version=0
  const guest=()=>Progress.normalize(get('academy-v1',null),Academy.day())
  const pending=id=>'progress-pending:'+id
@@ -17,24 +17,27 @@ const Account=(()=>{
   }catch{throw new Error('Can’t reach Drawstep. Check your connection and try again.')}
   if(!response.ok){
    if(payload.id&&payload.id===client.user?.id&&(response.status===401||data.error?.includes('another tab')))expired()
-   throw new Error(data.error||'Account request failed. Please try again.')
+   throw Object.assign(new Error(data.error||'Account request failed. Please try again.'),{status:response.status})
   }
   return data
  }
  function status(message){
+  if(message==='Synced')message=Library.issue()||message
   client.status=message
   const label=document.getElementById('profileStatus')
   if(label)label.textContent=message
+  for(const item of document.querySelectorAll('[data-library-status]'))item.textContent=message
  }
  function refresh(){
-  if(tab==='Learn'||tab==='Train'||tab==='Compete'||tab==='History'||tab==='Practice')render()
+  if(tab!=='Tournament')render()
   else header()
  }
- function forget(){
+ function forget(erase=false){
   clearTimeout(retry)
   version++
   progress=null
   client.user=null
+  Library.switchTo(null,erase)
   remove('signed-in')
   Academy.restore(guest(),true)
   status('Guest')
@@ -58,6 +61,10 @@ const Account=(()=>{
   clearTimeout(retry)
   if(client.user)retry=setTimeout(()=>run('sync').catch(()=>{}),delay)
  }
+ function changed(){
+  status('Saving…')
+  schedule(80)
+ }
  function report(value){
   if(!client.user){
    save('academy-v1',value)
@@ -70,18 +77,21 @@ const Account=(()=>{
   status('Saving…')
   schedule(80)
  }
- function restore(data){
+ function restore(data,copyLibrary=false){
   const id=data.user.id
   const cached=get(pending(id),null)
   client.user=data.user
   progress=Progress.merge(data.progress,cached,Academy.day())
   version++
   save('signed-in',id)
+  Library.switchTo(id)
+  if(copyLibrary)Library.copyGuest()
   Academy.restore(progress,true)
   Online.reset(data.hasRoom)
   refresh()
-  status(cached?'Saving…':'Synced')
-  if(cached)schedule(0)
+  const load=cached||Library.needs(data.libraryRevision)
+  status(load?'Syncing…':'Synced')
+  if(load)schedule(0)
  }
  async function sync(importGuest=false){
   const id=client.user.id
@@ -94,6 +104,7 @@ const Account=(()=>{
   try{
    const outstanding=Progress.merge(progress,get(pending(id),null),Academy.day())
    data=await raw({op:'sync',id,progress:importGuest?Progress.merge(outstanding,local,Academy.day()):outstanding})
+   await Library.sync(raw,data.libraryRevision)
   }catch(error){
    if(client.user?.id===id){status('Sync pending · retrying');schedule(15000)}
    throw error
@@ -134,16 +145,22 @@ const Account=(()=>{
    if(payload.guestKey){
     for(const key of ['player-key','duel-profile','active-room','arenaName'])remove(key)
    }
-   restore(result)
+   restore(result,fields.copyLibrary)
    return result
   }
   if(!current)throw new Error('Please sign in again.')
+  if(op==='copyLibrary'){
+   Library.copyGuest()
+   return sync()
+  }
   if(op==='sync'||op==='merge')return sync(op==='merge')
-  if(op==='logout'&&get(pending(current.id),null))await sync()
+  if(op==='logout'&&(get(pending(current.id),null)||Library.pending())){
+   try{await sync()}catch(error){if(client.user?.id!==current.id)throw error}
+  }
   const data=await raw({...fields,op,id:current.id})
   if(op==='delete'||op==='logout'){
    if(op==='delete')remove(pending(current.id))
-   forget()
+   forget(op==='delete')
   }else{
    client.user=data.user
    if(op==='update')Online.reset(data.hasRoom)

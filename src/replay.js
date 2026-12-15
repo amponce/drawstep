@@ -126,7 +126,7 @@
       const games=(r.games||[]).flatMap((g,j)=>g.replay?.version===1?
         [replayButton('open:'+i+':'+j,icon('play',13)+(r.games.length>1?'Game '+(j+1)+' · '+label(g.result):'Replay'),'btn rp-replay')]:[])
       return '<article class="rp-session">'+btn('detail:'+i,icon(['cards','practice','trophy'][r.mode],21)+
-        '<span><b>'+esc(r.deck)+'</b><small>'+modes[r.mode]+(r.mode?' · '+esc(r.opp):'')+' · '+new Date(r.at).toLocaleDateString()+'</small></span>'+
+        '<span><b>'+esc(r.deck)+(r.note?' · Notes':'')+'</b><small>'+modes[r.mode]+(r.mode?' · '+esc(r.opp):'')+' · '+new Date(r.at).toLocaleDateString()+'</small></span>'+
         '<span class="push gold">'+esc(r.result)+' '+esc(r.score||'')+'</span>'+icon('right',14),'rp-note')+
         (games.length?'<div class="row wrap">'+games.join('')+'</div>':'')+'</article>'
     }).join('')
@@ -136,7 +136,7 @@
       '<div class="box rp-skills"><div class="eyebrow">Training accuracy</div>'+
       (skillRows?'<div>'+skillRows+'</div>':'<h3>Build your skill profile</h3><p>Answer tactical puzzles to see which decisions need more practice.</p>')+
       btn('academy-recommend',icon('practice',16)+'Suggested puzzle','btn')+'</div></div>'+
-      '<div class="box"><div class="between wrap"><h2>Session history</h2><small>Last 120 sessions on this device</small></div>'+
+      '<div class="box"><div class="between wrap"><h2>Session history</h2><small>Last 120 sessions'+(Account.user?' across devices':' on this device')+'</small></div>'+Library.banner()+
       '<div class="rp-summary">'+group('Games won',games.length?wins+' / '+games.length:'—')+
       group('Mulligan rate',sample.length?Math.round(100*kept/sample.length)+'%':'—')+
       group('Replayable games',recent.length)+'</div>'+
@@ -150,8 +150,8 @@
   function describeMove(b,move){
     if(!move)return 'Opening position'
     const [kind,index]=move
-    if(kind==='play')return 'Played '+b.hand[index].name
-    if(kind==='toggle')return (b.board[index].attacking?'Held back ':'Selected for attack · ')+move.slice(1).map(i=>b.board[i].name).join(', ')
+    if(kind==='play')return 'Played '+(b.hand[index]?.name||'unknown card')
+    if(kind==='toggle')return (b.board[index]?.attacking?'Held back ':'Selected for attack · ')+move.slice(1).map(i=>b.board[i]?.name||'unknown creature').join(', ')
     if(kind==='concede')return 'Conceded'
     const p=engine.preview(b)
     return 'Ended turn '+b.turn+' · Dealt '+p.outgoing+' and took '+p.incoming+' in combat'
@@ -247,7 +247,7 @@
     render(['replay-open','replay-example','replay-focus','replay-back'].includes(a))
   }
 
-  const api={shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
+  const api={reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
   root.Replay=api
   if(typeof module!=='undefined')module.exports=api
 })(globalThis,typeof module!=='undefined'?require('./engine.js'):Race)

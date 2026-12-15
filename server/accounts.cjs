@@ -1,6 +1,7 @@
 'use strict'
 const {createHash, randomBytes, scrypt, timingSafeEqual}=require('node:crypto')
 const {promisify}=require('node:util')
+const {library}=require('./library.cjs')
 const Progress=require('../src/progress.js')
 const derive=promisify(scrypt)
 const hash=value=>createHash('sha256').update(value).digest('hex')
@@ -32,6 +33,7 @@ function accounts(db,clock,duel){
    digest TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
    expires INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS sessions_owner ON sessions(owner);`)
+ const saved=library(db)
  const query=sql=>db.prepare(sql)
  const attempts=new Map()
  let running=0
@@ -64,7 +66,7 @@ function accounts(db,clock,duel){
  const currentDay=()=>Math.floor(clock()/86400000)
  function data(row){
   const {room,...profile}=player(row.id)
-  return {user:{id:row.id,username:row.username,avatar:row.avatar,...profile},progress:JSON.parse(row.progress),hasRoom:!!room}
+  return {user:{id:row.id,username:row.username,avatar:row.avatar,...profile},progress:JSON.parse(row.progress),hasRoom:!!room,libraryRevision:saved.revision(row.id)}
  }
  function issue(id,oldToken,recovery){
   if(oldToken)query('DELETE FROM sessions WHERE digest=?').run(hash(oldToken))
@@ -140,6 +142,13 @@ function accounts(db,clock,duel){
    query('DELETE FROM sessions WHERE digest=?').run(hash(token))
    return {token:null,body:{user:null}}
   }
+  if(op==='library'){
+   try{return {body:atomic(()=>saved.exchange(id,input))}}
+   catch(error){
+    if(error.code||error instanceof TypeError||error instanceof SyntaxError)throw error
+    throw new AccountError(400,error.message)
+   }
+  }
   if(op==='sync'){
    if(input.progress)merge(id,input.progress)
    return {body:data(account(id))}
@@ -170,6 +179,7 @@ function accounts(db,clock,duel){
   return atomic(()=>{
    idle(id)
    query('DELETE FROM sessions WHERE owner=?').run(id)
+   saved.erase(id)
    query('DELETE FROM accounts WHERE id=?').run(id)
    // An opponent can still finish reviewing an anonymous result for 24 hours.
    if(query('SELECT 1 FROM matches WHERE one=? OR two=?').get(id,id)){

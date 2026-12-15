@@ -11,7 +11,10 @@ All game modes support guest play. To take progress to another device, choose **
 - The signup checkbox moves this browser's guest exercise record and any available guest rating into the new profile. Leave it unchecked for a fresh start. Signing into an existing account defaults to leaving guest progress alone. **Import guest progress** merges lessons and puzzles later without changing the account rating.
 - Open your portrait to edit the public display name and avatar, review your streak, sync now, change your password, sign out or delete the account. Opponents see the display name. The avatar is for your profile.
 - XP is calculated once per solved exercise. Progress combines distinct completions, dated streaks and earliest recorded attempts. Older, untimed first answers are retained. Signed-in devices sync after grading, on reconnect, on focus and periodically while the page is visible. Allow the sync to finish before changing devices. The offline HTML copy supports guest play only.
-- Deck imports, solo saves, replay notes, local tournaments, pass-and-play games and device preferences stay on the device. People sharing a browser can see that local content after sign-out.
+- While signed in, your custom decks, sideboards, card profiles, and latest 120 completed solo sessions sync automatically, including recorded replays and practice notes. **My decks** and **Analyze** show the sync status. Select **Sync now** in your profile to refresh immediately. Games in progress, pass-and-play games, tournament sheets and device preferences remain local.
+- Earlier versions kept a single library in each browser. Only copy those saves if they belong to you. Choose **Copy browser saves** in your profile or check the separate copy option at sign-in. This includes private notes. The original guest copies stay in the browser, visible to other people who use guest mode on that device.
+- If you edit the same deck offline on two devices, a conflicting revision is kept as a second deck. Open **Other saved note version** on a session to read conflicting notes. Check that sync is complete before clearing browser data. Pending edits stay in browser storage under the current account until confirmed.
+- A synced library holds up to 4 MiB, with up to 256 KiB per item, 250 main cards per deck, 400 recorded actions per game and 3,000 characters per note. If a save exceeds a limit, the affected item stays on the device and the sync status explains why.
 
 ## What to try
 
@@ -33,7 +36,7 @@ npm start
 
 Open [localhost:8080](http://localhost:8080/) in two separate browser profiles to try multiplayer. For offline practice, open the self-contained `dist/index.html` directly. Local files support pass-and-play. A separate browser profile or site has its own storage.
 
-Run the optional browser checks with Python 3, Playwright and Chromium. Set `CHROMIUM_PATH` to choose an existing Chromium executable. The final three tests require the local server. Use a disposable database for the tests. Screenshots go to `test-results/`.
+Run the optional browser checks with Python 3, Playwright and Chromium. Set `CHROMIUM_PATH` to choose an existing Chromium executable. The final four tests require the local server. Use a disposable database for the tests. Screenshots go to `test-results/`.
 
 ```sh
 python3 tests/test_ui.py
@@ -45,11 +48,12 @@ python3 tests/test_modes.py
 python3 tests/test_accounts.py
 python3 tests/test_combat_fx.py
 python3 tests/test_multiplayer.py
+python3 tests/test_library.py
 ```
 
 ## Trust and data
 
-- Guest exercise progress and all solo replays, deck lists, pass-and-play games and local tournaments live in browser storage. The coach uses deterministic rules and recorded positions. It makes suggestions, not predictions of win probability.
+- Guest exercise progress, guest solo replays and guest deck lists live in browser storage. Signed-in library data is private to the account and removed from the live database when the account is deleted. Shared replay links are independent copies. The coach uses deterministic rules and recorded positions. It makes suggestions, not predictions of win probability.
 - Guest online play uses a random browser identifier, which the service hashes. Clearing browser storage loses access to an unclaimed guest rating. Online duels also send the nickname, practice deck choice and actions to the server.
 - Registered accounts use salted scrypt password verifiers, hashed high-entropy recovery codes, and server-side sessions. A 30-day HttpOnly cookie identifies the session. Password changes and resets revoke other sessions. A reset consumes the recovery code and issues a replacement. The service keeps the profile, exercise results, streak dates, rated record and active room. Training results are self-reported. The duel service calculates ratings independently.
 - Use **Delete account** with your password to remove the profile, credentials, sessions, synced progress and rating. Finish any active game first. Anonymized results may remain visible to a prior opponent while that match is retained.

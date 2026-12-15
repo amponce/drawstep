@@ -52,16 +52,18 @@ const app=http.createServer(async(req,res)=>{
  if(isAccount&&req.headers['x-drawstep']!=='1')return send(403,{error:'Invalid request.'})
  if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return send(400,{error:'Invalid request.'})
  try{
-  let text=''
+  let text='',size=0
   req.setEncoding('utf8')
   for await(const chunk of req){
    text+=chunk
-   if(text.length>(isAccount?16384:8192))return send(413,{error:'Request too large.'})
+   size+=Buffer.byteLength(chunk)
+   if(size>(isAccount?384*1024:8192))return send(413,{error:'Request too large.'})
   }
   const key=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1]
   const msg=JSON.parse(text)
   if(!msg||typeof msg.op!=='string')return send(400,{error:'Missing operation.'})
   if(isAccount){
+   if(size>16384&&msg.op!=='library')return send(413,{error:'Request too large.'})
    const pair=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))
    const token=pair?.slice(cookieName.length+1)
    const result=await db.account(token,msg,ip)

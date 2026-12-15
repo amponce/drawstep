@@ -10,7 +10,17 @@ const ProfileUI=(()=>{
  const back=()=>button('home','Back to profile','player-secondary')
  const form=(operation,content)=>'<form method="post" id="playerForm" data-op="'+operation+'">'+content+'</form>'
  const banner=(image,top,title,detail)=>'<div class="player-horizon">'+thumb(image)+'<div><div class="eyebrow">'+esc(top)+'</div><h3>'+esc(title)+'</h3><small>'+esc(detail)+'</small></div></div>'
- const localInfo='<small>Decks, replays and practice notes stay on this device.</small>'
+ const localInfo='<small>Sign in to sync decks, completed solo sessions, replays and notes. Games in progress and local events stay on this device.</small>'
+ const libraryLabel=()=>{
+  const {decks,sessions}=Library.importAvailable()
+  return decks+' deck'+(decks===1?'':'s')+' and '+sessions+' session'+(sessions===1?'':'s')
+ }
+ function libraryPrompt(){
+  if(!Account.user)return
+  show('Copy browser saves?', '<p>Copy '+libraryLabel()+' from this browser into <b>@'+esc(Account.user.username)+'</b>, including replays and private notes?</p>'+
+    '<small>Only copy saves that belong to you. The originals stay in guest mode on this device. Unchanged saves are skipped on repeat imports. The newest 120 sessions are kept.</small>'+
+    button('confirm-library','Copy to my account','btn primary')+back())
+ }
  const accountFields=()=>'<div class="player-actions">'+button('password','Change password')+button('delete','Delete account','player-danger player-link')+'</div>'
  let pending=false
 
@@ -37,7 +47,7 @@ const ProfileUI=(()=>{
   show('Player profile',banner(4,'Playing as a guest',st.xp+' XP · '+st.streak+' day streak','Save your progress and play across devices.')+
    tabs+form(register?'register':'login',username()+
    (register?'<small>Use 3 to 24 letters, numbers or underscores. Opponents see your display name, which starts as your username. You can edit it after signup.</small>':'')+
-   password(register)+move+submit(register?'Create account':'Sign in'))+
+   password(register)+move+(Library.importAvailable().total?'<label class="player-check"><input id="profileCopyLibrary" type="checkbox"><span>Copy '+libraryLabel()+' from this browser<small>Includes replays and private notes. Guest copies stay on this device.</small></span></label>':'')+submit(register?'Create account':'Sign in'))+
    '<div class="player-actions">'+btn('close','Continue as guest','player-secondary')+(register?'':button('forgot','Forgot password?'))+'</div>'+localInfo)
  }
  function recovery(reset=false){
@@ -66,7 +76,7 @@ const ProfileUI=(()=>{
  }
  function remove(){
   show('Delete account?','<p>This permanently deletes your profile, synced practice progress and rating for <b>@'+esc(Account.user.username)+'</b>. Past opponents can see anonymized results for up to one day. This action cannot be undone.</p>'+
-   localInfo+form('delete',password()+'<label class="player-check"><input type="checkbox" id="profileConfirm" required><span>I understand that my account will be deleted.</span></label>'+
+   '<small>All synced decks, sessions and notes will be removed. Guest copies are unchanged.</small>'+form('delete',password()+'<label class="player-check"><input type="checkbox" id="profileConfirm" required><span>I understand that my account will be deleted.</span></label>'+
     submit('Delete account permanently',true))+back())
  }
  function profile(notice=''){
@@ -80,7 +90,9 @@ const ProfileUI=(()=>{
    '<small>'+st.lessons+' / '+st.lessonTotal+' lessons · '+st.solved+' / '+st.puzzleTotal+' puzzles</small>'+
    (accuracy?'<small>First attempt accuracy</small>'+accuracy:'<p>Complete a lesson or puzzle to see your skill breakdown.</p>')+'</div>'+
    '<div class="player-sync"><small id="profileStatus">'+esc(Account.status)+'</small>'+button('sync',icon('refresh',15)+'Sync now','btn')+'</div>'+
-   localInfo+button('merge','Import guest progress')+accountFields(),notice)
+   '<div class="player-library"><span class="eyebrow">Synced library</span><b id="libraryCount">'+Library.counts()+'</b><small>Includes replays and notes from your latest 120 solo sessions.</small>'+
+   (Library.importAvailable().total?button('library','Copy browser saves'):'')+'</div>'+
+   button('merge','Import guest progress')+accountFields(),notice)
  }
  function open(){
   if(!Account.enabled){
@@ -108,7 +120,7 @@ const ProfileUI=(()=>{
    if(op==='logout'||op==='delete'){
     close()
     toast(op==='logout'?'Signed out. You’re playing as a guest.':'Account deleted. You’re playing as a guest.')
-   }else if(Account.user)profile(({sync:'Sync complete.',update:'Profile updated.',change:'Password changed.',merge:'Guest progress imported.',login:'Signed in.'})[op])
+   }else if(Account.user)profile(Library.issue()||({sync:'Sync complete.',update:'Profile updated.',change:'Password changed.',merge:'Guest progress imported.',copyLibrary:'Browser saves copied.',login:'Signed in.'})[op])
    else open()
   }catch(error){
    if(message.isConnected&&panel.open)feedback(message,error.message||'Please try again.',true)
@@ -123,10 +135,10 @@ const ProfileUI=(()=>{
   const value=id=>$('profile'+id)?.value
   const username=value('Username')?.trim()
   const password=value('Password')
-  const importGuest=!!$('profileMerge')?.checked
+  const importGuest=!!$('profileMerge')?.checked,copyLibrary=!!$('profileCopyLibrary')?.checked
   switch(op){
-   case 'login':return run(op,{username,password,importGuest})
-   case 'register':return run(op,{username,password,name:username.slice(0,20),avatar:4,importGuest})
+   case 'login':return run(op,{username,password,importGuest,copyLibrary})
+   case 'register':return run(op,{username,password,name:username.slice(0,20),avatar:4,importGuest,copyLibrary})
    case 'recover':return run(op,{username,code:value('Code').trim(),password:value('NewPassword')})
    case 'change':return run(op,{password,newPassword:value('NewPassword')})
    case 'delete':return run(op,{password})
@@ -151,6 +163,8 @@ const ProfileUI=(()=>{
    case 'profile-copy':return copy()
    case 'profile-logout':return run('logout')
    case 'profile-sync':return run('sync')
+   case 'profile-library':return libraryPrompt()
+   case 'profile-confirm-library':return run('copyLibrary')
    case 'profile-merge':return show('Import guest progress?','<p>This moves guest lessons, puzzles and streaks from this browser to @'+esc(Account.user.username)+'. Completed exercises count once. Your ranked rating stays the same.</p>'+button('confirm-merge','Import progress','btn primary')+back())
    case 'profile-confirm-merge':return run('merge')
    case 'profile-password':return recovery()

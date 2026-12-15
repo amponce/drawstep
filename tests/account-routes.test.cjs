@@ -19,7 +19,7 @@ test('production session lives only in a secure cookie, origin and current accou
  const res=await api({op:'register',username:'testuser',name:'Player',password:randomBytes(16).toString('hex')})
  assert.equal(res.status,200)
  const body=await res.json()
- assert.deepEqual(Object.keys(body).sort(),['hasRoom','progress','recovery','user'])
+ assert.deepEqual(Object.keys(body).sort(),['hasRoom','libraryRevision','progress','recovery','user'])
  const header=res.headers.get('set-cookie')
  for(const value of ['__Host-drawstep=','Path=/','HttpOnly','Secure','SameSite=Lax'])assert.ok(header.includes(value))
  assert.equal(res.headers.get('cache-control'),'no-store')

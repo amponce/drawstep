@@ -62,3 +62,10 @@
  .player-panel .player-actions{gap:6px 10px}
  .player-panel .player-actions :is(button,a){font-size:13px}
 }
+.player-library{display:grid;gap:5px;border-block:1px solid var(--line);padding:14px 0}
+.player-library b{font-weight:500}
+.player-library .player-link{justify-self:start}
+.library-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.library-banner button,.library-banner svg{color:var(--gold)}
+.library-banner svg{margin-right:5px}
+.rp .library-banner{margin-top:12px}
