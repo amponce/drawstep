@@ -74,3 +74,10 @@
  .duels .phone-log{overflow-wrap:normal}
  .duels .btn{white-space:normal}
 }
+.duel-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.duel-score{padding:14px 8px;display:grid;gap:6px;background:#ffffff04;border:1px solid var(--line);border-radius:10px}
+.duel-score small{letter-spacing:1.5px;text-transform:uppercase;font-size:11px}
+.duel-score b{font:22px var(--book)}
+.duel-score span{font-size:14px;color:var(--mute)}
+.duel-score.won{background:#efbb6b0d;border-color:#efbb6b66}
+.duel-score.won :is(b,small){color:var(--gold)}

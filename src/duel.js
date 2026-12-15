@@ -33,7 +33,7 @@
     const hand = [...lands.splice(0,3),...spells.splice(cheap,1),...spells.splice(0,3)]
     return {
       deck, life:20, lands:0, mana:0, landPlayed:false,
-      board:[], hand, library:shuffle([...lands,...spells])
+      landCards:[], lastSpell:null, board:[], hand, library:shuffle([...lands,...spells])
     }
   }
 
@@ -57,12 +57,12 @@
   function view(s, seat=null) {
     const players = s.players.map((p,index) => ({
       deck:p.deck, life:p.life, lands:p.lands, mana:p.mana, landPlayed:p.landPlayed,
-      board:p.board, handCount:p.hand.length, libraryCount:p.library.length,
+      landCards:p.landCards||[], lastSpell:p.lastSpell||null, board:p.board, handCount:p.hand.length, libraryCount:p.library.length,
       ...(seat === index ? {hand:p.hand} : {})
     }))
     return copy({
       turn:s.turn, phase:s.phase, active:s.active, actor:s.actor, winner:s.winner,
-      version:s.version, log:s.log, attackers:s.attackers, blocks:s.blocks, players
+      version:s.version, lastCombat:s.lastCombat, log:s.log, attackers:s.attackers, blocks:s.blocks, players
     })
   }
 
@@ -100,6 +100,8 @@
     const p = s.players[seat], rival = s.players[1-seat]
     const [c] = p.hand.splice(index,1)
     log(s,seat,'Played ' + c.name)
+    if(c.kind==='land')p.landCards=[...(p.landCards||[]),c]
+    else if(c.kind!=='threat')p.lastSpell=c
     p.mana -= c.cost
     switch (c.kind) {
       case 'land':
@@ -180,8 +182,24 @@
     return {damage,attackLosses:attackLosses.size,blockLosses:blockLosses.size}
   }
 
+  // Only public card data from the moment before combat is retained.
+  function hits(s,pairs){
+    const visible=c=>c?{name:c.name,art:c.art,power:c.power,toughness:c.toughness}:null
+    const seat=s.active
+    return s.attackers.map(attacker=>{
+      const blocker=pairs.get(attacker)??null
+      const unit=visible(s.players[seat].board[attacker])
+      const guard=blocker===null?null:visible(s.players[1-seat].board[blocker])
+      return {seat,attacker,unit,blocker,guard,damage:guard?0:unit.power,
+        attackerLost:!!guard&&guard.power>=unit.toughness,blockerLost:!!guard&&unit.power>=guard.toughness}
+    })
+  }
+  function plan(s,attackers=s.attackers,blocks=[]){
+    return hits({...s,attackers},new Map(blocks.map(b=>[b.attacker,b.blocker])))
+  }
   function resolve(s,blocks) {
     const {damage,attackLosses,blockLosses,pairs} = combat(s,blocks)
+    s.lastCombat={id:s.version+1,turn:s.turn,hits:hits(s,pairs)}
     const p = s.players[s.active], rival = s.players[1-s.active]
     for (const [attacker,blocker] of pairs) {
       log(s,1-s.active,rival.board[blocker].name + ' blocked ' + p.board[attacker].name)
@@ -241,7 +259,7 @@
     return s
   }
 
-  const Duel = {start,act,view,canPlay,preview}
+  const Duel = {start,act,view,canPlay,preview,plan}
   if (node) module.exports = Duel
   else root.Duel = Duel
 })(globalThis)

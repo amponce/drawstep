@@ -1,6 +1,7 @@
 'use strict'
 const {DatabaseSync}=require('node:sqlite')
 const {randomBytes,createHash}=require('node:crypto')
+const {accounts}=require('./accounts.cjs')
 const Duel=require('../src/duel.js')
 const check=(ok,message)=>{if(!ok) throw new Error(message)}
 const personal=p=>({name:p.name,rating:p.rating,wins:p.wins,losses:p.losses,draws:p.draws})
@@ -124,14 +125,16 @@ function lobby(path=':memory:',clock=Date.now){
    return data
   }catch(error){db.exec('ROLLBACK');throw error}
  }
+ const users=accounts(db,clock,run)
  function cleanup(){
+  users.cleanup()
   const now=clock()
   for(const row of query("SELECT * FROM matches WHERE status='playing' AND updated<=?").all(now-idleLimit)){
    transition(row,JSON.parse(row.state).actor,{type:'concede'},now)
   }
   query("DELETE FROM matches WHERE (status='done' AND updated<?) OR (status='waiting' AND updated<?) OR (status='queued' AND one IN (SELECT id FROM people WHERE seen<?))").run(now-86400000,now-3600000,now-30000)
-  query('DELETE FROM people WHERE seen<? AND id NOT IN (SELECT one FROM matches UNION SELECT two FROM matches WHERE two IS NOT NULL)').run(now-90*86400000)
+  query('DELETE FROM people WHERE seen<? AND id NOT IN (SELECT id FROM accounts) AND id NOT IN (SELECT one FROM matches UNION SELECT two FROM matches WHERE two IS NOT NULL)').run(now-90*86400000)
  }
- return {request,cleanup,close:()=>db.close()}
+ return {request,account:users.request,cleanup,close:()=>db.close()}
 }
 module.exports={lobby}

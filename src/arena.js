@@ -40,6 +40,7 @@ const Arena = (() => {
       '<option value="'+i+'" '+(+draft[field]===i?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select>'
   }
   function player(field,label,deck){
+    if(field==='a'&&Account.user&&setUp!=='local')return '<div class="duel-player"><label>Your profile<input readonly value="'+esc(Account.user.name)+'"></label><label>Practice deck'+deckOptions(deck)+'</label></div>'
     return '<div class="duel-player"><label>'+label+'<input autocomplete="off" maxlength="20" placeholder="Choose a nickname" data-arena="'+field+'" value="'+esc(draft[field])+'"></label>'+
       '<label>Practice deck'+deckOptions(deck)+'</label></div>'
   }
@@ -49,7 +50,7 @@ const Arena = (() => {
     const notes={
       host:'Invite a friend with a private link. Friendly matches leave your rating unchanged.',
       join:'Enter the room code or invitation link from your opponent. Choose a deck before you join.',
-      rank:'Play another person near your rating. Your nickname and rating are visible to your opponent. Ratings are tied to this browser.',
+      rank:'Play another person near your rating. Your nickname and rating are visible to your opponent. Sign in to keep your rating across devices.',
       local:'Share one device. Pass it between players when prompted. Each player reveals only their own hand.'
     }
     if(!live())setUp='local'
@@ -152,9 +153,9 @@ const Arena = (() => {
   }
   function side(m,seat){
     const p=m.view.players[seat]
-    return '<div class="between wrap"><div class="row wrap"><h3>'+esc(seatName(m,seat))+(m.ranked?' <small>· '+esc(m.players[seat].rating)+'</small>':'')+'</h3><b class="gold">'+icon('heart',16)+' '+p.life+'</b><small>'+esc(title(p.deck))+'</small></div>'+
+    return '<div class="between wrap"><div class="row wrap"><h3 data-seat="'+seat+'">'+esc(seatName(m,seat))+(m.ranked?' <small>· '+esc(m.players[seat].rating)+'</small>':'')+'</h3><b class="gold" data-life="'+seat+'">'+icon('heart',16)+' '+p.life+'</b><small>'+esc(title(p.deck))+'</small></div>'+
       '<small>'+p.mana+'/'+p.lands+' energy · '+p.handCount+' in hand · '+p.libraryCount+' in deck</small></div>'+
-      '<div class="battleline">'+units(m,seat)+'</div>'
+      tableZone(p,seat,units(m,seat),m.view.log)
   }
   function log(m){
     return m.view.log.map(l=>'<div class="duel-event-line">'+logLine(l,m)+'</div>').join('')
@@ -179,17 +180,23 @@ const Arena = (() => {
       btn('latest','Latest '+icon('down',12),'jump')+actionBtn('log',icon('expand',16)+'<span class="duel-sr">Full log</span>','expand-log')+
       '</div><div id="turnFeed" role="log" tabindex="0" aria-label="Duel log">'+log(m)+'</div></aside>'+
       actionBtn('log',icon('history',16)+'Turn log<span>'+logLine(v.log.at(-1)||'',m)+'</span>'+icon('right',14),'phone-log')+'</div>'+
-      '<div class="between wrap"><b>Your hand · '+me.hand.length+'</b><small>Select a card for details.</small></div><div class="pile">'+
+      '<div class="between wrap"><b>Your hand · '+me.hand.length+'</b>'+(combatRecap(v.lastCombat)||'<small>Select a card for details.</small>')+'</div><div class="pile">'+
       (me.hand.map((c,i)=>card(c,i,'arena-card:'+i,mine&&main&&Duel.canPlay(v,m.seat,i)?'playable':'dim')).join('')||'<p>Hand empty</p>')+'</div>'+
       '<div class="actions">'+(mine?commit:'<span class="gold">'+who+'</span>')+actionBtn('concede','Concede','btn',isBusy)+'</div></section>'
   }
   function summary(m){
     const v=m.view
     const heading=v.winner===null?'Draw':m.local?esc(seatName(m,v.winner))+' wins':v.winner===m.seat?'Victory':'Defeat'
+    const order=v.winner===1?[1,0]:[0,1]
+    const results=order.map(i=>{
+      const winner=i===v.winner
+      const mark=winner?'Winner':v.winner===null?'Draw':'Defeat'
+      return '<div class="duel-score'+(winner?' won':'')+'"><small>'+mark+'</small><b>'+esc(seatName(m,i))+(!m.local&&m.seat===i?' (you)':'')+'</b><span>'+icon('heart',15)+' '+v.players[i].life+' life</span></div>'
+    }).join('')
     const delta=m.delta==null?'':(m.delta>=0?'+':'')+m.delta+' rating'
     return '<section class="duels shell duel-centered"><div class="box stack"><div class="duel-sigil">'+icon('trophy',34)+'</div><span class="eyebrow">'+
-      (m.local?'Pass & play':m.ranked?'Ranked':'Friendly')+' · Turn '+v.turn+'</span><h2>'+heading+'</h2><p>'+v.players.map((p,i)=>esc(seatName(m,i))+' · '+p.life+' life').join(' &nbsp; / &nbsp; ')+'</p>'+
-      (m.ranked?'<b class="gold">'+esc(delta)+'</b>':'')+actionBtn('log','Review turn log')+actionBtn('leave','Back to lobby','btn primary',Online.busy)+'</div></section>'
+      (m.local?'Pass & play':m.ranked?'Ranked':'Friendly')+' · Turn '+v.turn+'</span><h2>'+heading+'</h2><div class="duel-scores">'+results+'</div>'+
+      (m.ranked?'<b class="gold">'+esc(delta)+'</b>':'')+combatRecap(v.lastCombat)+actionBtn('log','Review turn log')+actionBtn('leave','Back to lobby','btn primary',Online.busy)+'</div></section>'
   }
   function page(){
     init()
@@ -216,9 +223,9 @@ const Arena = (() => {
     if(id==='local'){setUp='local';render();return}
     if(['host','join','rank'].includes(id)){
       if(Online.busy)return
-      const name=draft.a.trim()
+      const name=Account.user?.name||draft.a.trim()
       if(name.length<2){toast('Choose a nickname with 2 to 20 characters.');document.querySelector('[data-arena="a"]').focus();return}
-      save('arenaName',name)
+      if(!Account.user)save('arenaName',name)
       if(id==='host')Online.create(name,+draft.deck)
       else if(id==='rank')Online.rank(name,+draft.deck)
       else {
@@ -249,7 +256,7 @@ const Arena = (() => {
       confirmAction('Concede duel?','The other player will win this game.','Concede',()=>take(m,{type:'concede'}));return
     }
     if(!isMine(m))return
-    if(id==='play'){close();take(m,{type:'play',index:i});return}
+    if(id==='play'){PlayMotion.cue(view.players[m.seat].hand[i],i);close();take(m,{type:'play',index:i});return}
     if(id==='attack')attacks=attacks.includes(i)?attacks.filter(n=>n!==i):[...attacks,i]
     if(id==='all')attacks=attacks.length?[]:view.players[m.seat].board.flatMap((c,j)=>c.ready&&!c.tapped?[j]:[])
     if(id==='end'){take(m,{type:'end',attackers:attacks});return}
@@ -269,5 +276,24 @@ const Arena = (() => {
   document.addEventListener('change',e=>{
     if(tab==='Compete'&&e.target.dataset.arena==='deck'){draft.deck=+e.target.value;render()}
   })
-  return {render:page,action}
+  function identity(profile){
+    clearPlan();lastView=null;covered=true
+    if(draft)draft.a=profile?.name||get('arenaName','')
+  }
+  function motionState(){
+    if(tab!=='Compete'||!draft)return null
+    const m=state()
+    return !m?.view||m.local&&covered&&m.view.phase!=='done'?null:m
+  }
+  function plan(){
+    const m=motionState()
+    if(!m||m.view.phase==='done')return []
+    const v=m.view
+    if(v.phase==='main')return isMine(m)?Duel.plan(v,attacks):[]
+    return Duel.plan(v,v.attackers,isMine(m)?blocks:[])
+  }
+  function localCombat(){
+    return tab==='Compete'&&!online()&&!parked&&covered?local?.game?.lastCombat:null
+  }
+  return {render:page,action,identity,motionState,plan,localCombat}
 })()

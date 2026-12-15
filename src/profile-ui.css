@@ -1,0 +1,64 @@
+/* Profile and account dialogs share the game's panel and focus behavior. */
+.player-panel{display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+.player-panel>*{min-width:0}
+.player-panel :is(p,small){font-size:13px;line-height:1.5}
+.player-panel label{font-weight:500}
+.player-panel input{font-size:16px;font-weight:400}
+.player-panel :is(input,button){min-height:42px}
+.player-panel .player-link{font-size:14px;color:var(--gold);min-height:32px}
+.player-panel .player-link:hover{text-decoration:underline}
+.player-panel .player-secondary{color:var(--mute);font-size:14px;min-height:36px}
+.player-panel .player-danger{color:#ffb5a3}
+.player-panel .btn.player-danger{background:#702b2f;border-color:#bf6d6d;color:white}
+.player-panel .btn.player-danger:hover{background:#89373c}
+.player-panel .player-actions{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.player-horizon{display:flex;align-items:center;gap:14px;border-radius:12px;padding:18px;background:linear-gradient(90deg,#181521fa 0%,#191624d9 44%,#18142333),var(--sky) 73% 40%/cover;border:1px solid #ffe6bb21;overflow:hidden}
+.player-horizon .thumb{width:68px;height:68px;border-radius:50%;border:2px solid var(--gold);box-shadow:0 3px 14px #0008}
+.player-horizon h3{font-size:25px;margin:4px 0;line-height:1.15;text-shadow:0 1px 4px #000}
+.player-horizon small{color:#e2dce7;text-shadow:0 1px 3px #100f16}
+.player-horizon>div{min-width:0}
+.player-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#0e0d14;border-radius:10px;border:1px solid var(--line)}
+.player-switch button{border-radius:7px;color:var(--mute);font-size:14px;min-height:38px}
+.player-switch button[aria-pressed=true]{background:#342c29;border-color:#edc98a52;color:var(--gold)}
+.player-panel form{display:grid;gap:14px;min-width:0}
+.player-panel .player-check{display:flex;align-items:flex-start;gap:10px;font-weight:400;cursor:pointer;font-size:13px}
+.player-panel .player-check input{width:17px;height:17px;min-height:0;flex:none;accent-color:var(--gold);margin:1px 0 0}
+.player-panel .player-check small{display:block;color:var(--mute);margin-top:3px;font-size:12px}
+.player-message{font-size:14px;line-height:1.5;color:#b4e7c9}
+.player-message[role=alert]{color:#ffb49b}
+.player-message:empty{display:none}
+.player-panel .player-actions:last-child{border-top:1px solid var(--line);padding-top:10px}
+.player-panel .player-link svg{vertical-align:middle}
+.player-panel .player-copy{display:flex;gap:8px}
+.player-copy textarea{font:500 15px/1.45 ui-monospace,monospace;color:var(--gold);user-select:all;resize:none}
+.player-copy button{flex:none;white-space:nowrap}
+@media(max-width:480px){.player-panel .player-copy{display:grid;grid-template-columns:minmax(0,1fr)}}
+.player-panel .player-avatars{border:0;padding:0;margin:0;min-width:0}
+.player-avatars legend{padding:0 0 10px;font-size:14px}
+.player-avatars>div{display:grid;gap:10px;grid-template-columns:repeat(8,1fr)}
+.player-avatars label{cursor:pointer;position:relative}
+.player-avatars input{opacity:0;position:absolute;width:100%;height:100%;min-height:0;margin:0;cursor:pointer;z-index:1}
+.player-avatars .thumb{display:block;border-radius:50%;width:100%;height:auto;aspect-ratio:1;outline:1px solid var(--line);outline-offset:1px;opacity:.78}
+.player-avatars input:checked+.thumb,.player-avatars label:hover .thumb{outline:2px solid var(--gold);opacity:1}
+.player-avatars input:focus-visible+.thumb{outline:3px solid white;opacity:1}
+.player-panel .player-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.player-panel .stat strong{font-size:24px}
+.player-sync{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.player-sync button{flex:none}
+.player-skills{display:grid;gap:8px}
+.player-skills div{display:grid;grid-template-columns:1.2fr 1fr 42px;gap:12px;align-items:center;font-size:13px}
+.player-skills b{text-align:right;color:var(--gold)}
+.player-skills progress{min-width:0;width:100%;height:10px;accent-color:var(--gold)}
+@media(max-width:480px){
+ .player-panel{gap:13px}
+ .player-horizon{gap:12px;padding:14px}
+ .player-horizon .thumb{width:54px;height:54px}
+ .player-horizon h3{font-size:21px}
+ .player-panel .stat{padding:10px}
+ .player-panel .stat strong{font-size:21px}
+ .player-panel .stat small,.player-horizon small{font-size:12px}
+ .player-avatars>div{grid-template-columns:repeat(4,1fr);gap:11px}
+ .player-avatars label{width:min(100%,56px);justify-self:center}
+ .player-panel .player-actions{gap:6px 10px}
+ .player-panel .player-actions :is(button,a){font-size:13px}
+}

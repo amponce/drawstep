@@ -4,11 +4,20 @@
 
 Drawstep is an independent tournament practice tool. Play a solo drill, try a different line from a recorded turn, or invite someone to play a head-to-head exercise.
 
+## Player profiles
+
+All game modes support guest play. To take progress to another device, choose **Sign in → Create account**. Choose a username and a password of at least 15 characters. Save the one-time recovery code in a password manager. The service does not collect an email address. Without the password or recovery code, the account cannot be recovered.
+
+- The signup checkbox moves this browser's guest exercise record and any available guest rating into the new profile. Leave it unchecked for a fresh start. Signing into an existing account defaults to leaving guest progress alone. **Import guest progress** merges lessons and puzzles later without changing the account rating.
+- Open your portrait to edit the public display name and avatar, review your streak, sync now, change your password, sign out or delete the account. Opponents see the display name. The avatar is for your profile.
+- XP is calculated once per solved exercise. Progress combines distinct completions, dated streaks and earliest recorded attempts. Older, untimed first answers are retained. Signed-in devices sync after grading, on reconnect, on focus and periodically while the page is visible. Allow the sync to finish before changing devices. The offline HTML copy supports guest play only.
+- Deck imports, solo saves, replay notes, local tournaments, pass-and-play games and device preferences stay on the device. People sharing a browser can see that local content after sign-out.
+
 ## What to try
 
 - **Play** starts with a sample hand. Import an Arena or plain text list in My decks, then practice the London mulligan, land drops, sequencing or timed matches. Select the active mode again or use **Exit drill** for the mode chooser. **Play hand** takes your current hand into a playtest. The clock includes sideboarding and ends at zero without extra turns.
 - **Learn** includes ten interactive lessons. Try an answer, read the explanation and retry. **Train** rotates a daily challenge from twelve tactical puzzles. First attempts count toward skill accuracy. Select the XP badge for your streak and totals. Each lesson awards 10 XP and each puzzle awards 25 XP once on first solve.
-- **Compete** has private links, a rated queue and pass-and-play. Both players choose from three practice decks, start with three lands and four spells, and alternate turns. Select attackers and assign blockers manually. In Tournament night, enter 4–16 local players and report match results to generate Swiss pairings and standings.
+- **Compete** has private links, a rated queue and pass-and-play. Both players choose from three practice decks, start with three lands and four spells, and alternate turns. Select attackers and assign blockers manually. Played lands and the last resolved spell stay visible. The attack paths show intended targets. Select Last combat for a breakdown, or Replay to watch the last exchange without repeating the move. In Tournament night, enter 4–16 local players and report match results to generate Swiss pairings and standings.
 - **Analyze** has a sample replay plus recorded solo games. Rewind to a decision and choose **Try another line** to compare outcomes with the same draws. **Share this step** makes a link containing the full solo game and an optional comment. Anyone with that link can see the deck, opening hand and draw order. Private session notes are excluded.
 - **Settings** controls the level of playtest coaching, animation, sound effects and battlefield palettes. Additional palettes unlock after one, three and five completed solo sessions. Sound is initially off. Living landscape and Animated card art can be turned off independently. Device preferences for reduced motion take priority.
 
@@ -24,7 +33,7 @@ npm start
 
 Open [localhost:8080](http://localhost:8080/) in two separate browser profiles to try multiplayer. For offline practice, open the self-contained `dist/index.html` directly. Local files support pass-and-play. A separate browser profile or site has its own storage.
 
-Run the optional browser checks with Python 3, Playwright and Chromium. Set `CHROMIUM_PATH` to choose an existing Chromium executable. The last test requires the running local server. Screenshots go to `test-results/`.
+Run the optional browser checks with Python 3, Playwright and Chromium. Set `CHROMIUM_PATH` to choose an existing Chromium executable. The final three tests require the local server. Use a disposable database for the tests. Screenshots go to `test-results/`.
 
 ```sh
 python3 tests/test_ui.py
@@ -33,19 +42,23 @@ python3 tests/test_interaction.py
 python3 tests/test_v2.py
 python3 tests/test_living_art.py
 python3 tests/test_modes.py
+python3 tests/test_accounts.py
+python3 tests/test_combat_fx.py
 python3 tests/test_multiplayer.py
 ```
 
 ## Trust and data
 
-- Solo replays, deck lists, lesson progress, coaching, pass-and-play games and local tournaments live in browser storage. The coach uses deterministic rules and recorded positions. It makes suggestions, not predictions of win probability.
-- Online duels send a browser-generated random session identifier, nickname, sample deck choice and actions to the Node service. The service stores the identifier as a hash. A browser profile represents a single guest identity. Clearing site data loses access to that profile and its practice rating. There is no password recovery or verified player identity.
+- Guest exercise progress and all solo replays, deck lists, pass-and-play games and local tournaments live in browser storage. The coach uses deterministic rules and recorded positions. It makes suggestions, not predictions of win probability.
+- Guest online play uses a random browser identifier, which the service hashes. Clearing browser storage loses access to an unclaimed guest rating. Online duels also send the nickname, practice deck choice and actions to the server.
+- Registered accounts use salted scrypt password verifiers, hashed high-entropy recovery codes, and server-side sessions. A 30-day HttpOnly cookie identifies the session. Password changes and resets revoke other sessions. A reset consumes the recovery code and issues a replacement. The service keeps the profile, exercise results, streak dates, rated record and active room. Training results are self-reported. The duel service calculates ratings independently.
+- Use **Delete account** with your password to remove the profile, credentials, sessions, synced progress and rating. Finish any active game first. Anonymized results may remain visible to a prior opponent while that match is retained.
 - The server deals the cards, validates actions against the current version, and returns only the requesting seat's hand. A game ends on lethal damage, an empty draw, concession, ten minutes of inactivity by the player due to act, or a draw at the turn limit. Ranked results use Elo with a starting rating of 1200 and K of 24. Friendly duels leave ratings unchanged.
-- Idle private invitations expire after one hour. Completed matches expire after a day. Inactive profiles without matches are removed after 90 days. Cleanup runs while the service is awake. Backups may persist separately.
+- Idle private invitations expire after one hour. Completed matches expire after a day. Inactive guest profiles without matches are removed after 90 days. Registered profiles are excluded from guest cleanup. Cleanup runs while the service is awake. Backups may persist separately.
 
 ## Deployment
 
-Build and publish only `dist/` on the static host. The multiplayer service runs on one machine with a mounted SQLite volume. The frontend polls the service for changes. For a different deployment, update the allowed origin in `fly.toml` and the service and site origins in `src/online.js`. Offline links in `src/arena.js` and `src/share.js` point to the live site. Local development defaults to a database named `drawstep.sqlite`. Use `DB_PATH=:memory:` for isolated testing. A static deployment alone cannot host multiplayer rooms.
+Deploy the compiled `dist/index.html` as `index.html` together with `vercel.json` at the deployment root. The `/account` rewrite forwards account and signed-in duel requests to the Fly service under the frontend's origin. Keep cookies, request bodies, and response bodies out of logs. Include the correct site and service addresses in `vercel.json`, `fly.toml` and `src/online.js`. The multiplayer service runs on one machine with a mounted SQLite volume. The frontend polls the service for changes. Offline links in `src/arena.js` and `src/share.js` point to the live site. Local development defaults to a database named `drawstep.sqlite`. Use `DB_PATH=:memory:` for isolated testing. A static deployment alone cannot host multiplayer rooms.
 
 ## Practice model
 

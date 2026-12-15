@@ -213,3 +213,27 @@ test("opponent playback and fast-forward give identical states, draws and logs",
   }
  }
 })
+
+test('solo shows permanent land art and last spell separately from creatures',()=>{
+ const s=start([land,card('burn'),threat()])
+ Race.play(s,0);Race.play(s,0)
+ assert.deepEqual(s.landCards,[land])
+ assert.equal(s.lastSpell.kind,'burn')
+ Race.end(s);Race.play(s,0)
+ assert.equal(s.board[0].kind,'threat')
+ assert.equal(s.lastSpell.kind,'burn')
+})
+
+test('combat report preserves original attacker indices when automatic blocks are sorted',()=>{
+ const s=start([])
+ s.board=[{...threat(2,1),attacking:true},{...threat(4,3),attacking:true}]
+ s.enemy=[{...threat(1,2),attacking:false}]
+ const planned=Race.plan(s)
+ assert.equal(planned[0].attacker,1)
+ assert.equal(planned[0].blocker,0)
+ assert.equal(planned[1].damage,2)
+ Race.end(s)
+ assert.deepEqual(s.lastCombat.hits,planned)
+ assert.equal(s.lastCombat.turn,1)
+ assert.equal(s.enemyLife,18)
+})

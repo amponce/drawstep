@@ -10,22 +10,32 @@ const Online=(()=>{
   join:(room,name,deck)=>request('join',{room,name,deck}),
   leave:()=>request('leave',{room:client.state.room}),
   act:action=>request('act',{room:client.state.room,version:client.state.view.version,action}),
-  init
+  init,reset
  }
  function init(){
   if(!enabled)return
-  key=get('player-key','')
-  client.profile=get('duel-profile',null)
-  if(key&&get('active-room',false))request('sync')
+  if(!get('signed-in',null))reset()
   window.addEventListener('hashchange',()=>{
    client.invite=invite()
    if(client.invite){tab='Compete';render(true)}
   })
  }
+ function reset(hasRoom=false){
+  clearTimeout(timer)
+  revisionId++
+  failures=0;revision=''
+  client.state=null
+  client.busy=false
+  key=get('player-key','')
+  client.profile=Account.user||get('duel-profile',null)
+  Arena.identity(client.profile)
+  if(Account.user?hasRoom:key&&get('active-room',false))request('sync')
+ }
  async function request(op,args={}){
   const poll=op==='sync'
   if(client.busy||!enabled)return
-  if(!key){
+  const member=Account.user
+  if(!member&&!key){
    key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
    save('player-key',key)
   }
@@ -34,30 +44,40 @@ const Online=(()=>{
   if(!poll){client.busy=true;render()}
   let update=!poll
   try{
+   let data
+   if(member)data=await Account.duel({op,revision,...args})
+   else{
    const response=await fetch(base+'/api',{method:'POST',cache:'no-store',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
     body:JSON.stringify({op,revision,...args}),signal:AbortSignal.timeout(20000)})
    if(ticket!==revisionId)return
-   const data=await response.json()
+   data=await response.json()
    if(!response.ok){
     toast(data.error||'Move rejected.')
     revision=''
     if(!poll)timer=setTimeout(()=>request('sync'),450)
     return
    }
+   }
+   if(ticket!==revisionId)return
    failures=0
    if(data.unchanged)return
    revision=data.revision||''
    client.state=data.state
    client.profile=data.profile
-   save('duel-profile',client.profile)
-   save('active-room',!!client.state)
+   if(member)Account.statsFromDuel(data.profile)
+   else{
+    save('duel-profile',client.profile)
+    save('active-room',!!client.state)
+   }
    if(client.invite&&(op==='join'||op==='leave')){
     client.invite=''
     history.replaceState(null,'','#compete')
    }
    update=true
-  }catch{
+  }catch(error){
+   if(ticket!==revisionId)return
+   if(member&&!poll){toast(error.message);revision='';failures=1;return}
    if(!failures++)toast('Connection interrupted. Reconnecting to the duel server…')
    revision=''
   }finally{

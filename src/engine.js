@@ -96,7 +96,7 @@
   function start({hand, library, opponent = "Aggro", onPlay = true, wait = false}) {
     const s = {
       turn: 1, life: 20, enemyLife: 20, lands: 0, mana: 0, landPlayed: false,
-      hand: [...hand], library: [...library], board: [], enemy: [],
+      hand: [...hand], library: [...library], board: [], enemy: [], landCards: [], lastSpell: null,
       opponent, onPlay, log: [], result: null
     }
     log(s, onPlay ? "On the play" : "On the draw")
@@ -119,11 +119,13 @@
     const [c] = s.hand.splice(index, 1)
     log(s, "Played " + c.name)
     if (c.kind === "land") {
+      s.landCards=[...(s.landCards||[]),c]
       s.lands++
       s.mana++
       s.landPlayed = true
       return s
     }
+    if(c.kind!=="threat")s.lastSpell=c
     s.mana -= c.cost
     switch (c.kind) {
       case "threat":
@@ -153,13 +155,17 @@
   // Tracking casualties by object identity lets duplicate copies trade separately.
   function combat(s) {
     const dead = new Set()
-    const attacks = []
+    const attacks = [], hits=[]
+    const portrait=c=>c?{name:c.name,art:c.art,power:c.power,toughness:c.toughness}:null
     function damage(from, to, actor) {
       const blockers = to.filter(c => !c.attacking).sort(strongest)
       let points = 0
       from.filter(c => c.attacking).sort(strongest).forEach((a, i) => {
         const b = blockers[i]
         attacks.push(actor + "Attacked with " + a.name + (b ? " (blocked by " + b.name + ")" : ""))
+        hits.push({seat:from===s.board?0:1,attacker:from.indexOf(a),unit:portrait(a),
+          blocker:b?to.indexOf(b):null,guard:portrait(b),damage:b?0:a.power,
+          attackerLost:!!b&&b.power>=a.toughness,blockerLost:!!b&&a.power>=b.toughness})
         if (!b) points += a.power
         else {
           if (a.power >= b.toughness) dead.add(b)
@@ -170,7 +176,7 @@
     }
     const outgoing = damage(s.board, s.enemy, "")
     const incoming = damage(s.enemy, s.board, s.opponent + " · ")
-    return {incoming, outgoing, dead, attacks}
+    return {incoming, outgoing, dead, attacks, hits}
   }
 
   function preview(s) {
@@ -181,7 +187,8 @@
 
   function end(s, wait = false) {
     if (s.result || s.pending) return s
-    const {incoming, outgoing, dead, attacks} = combat(s)
+    const {incoming, outgoing, dead, attacks, hits} = combat(s)
+    if(hits.length)s.lastCombat={id:s.turn,turn:s.turn,hits}
     for (const attack of attacks) log(s, attack)
     s.life -= incoming
     s.enemyLife -= outgoing
@@ -216,7 +223,7 @@
     return s
   }
 
-  const Race = {start, intent, canPlay, play, toggle, preview, end, resolve}
+  const Race = {start, intent, canPlay, play, toggle, preview, end, resolve, plan:s=>combat(s).hits}
   if (typeof window !== "undefined") window.Race = Race
   if (typeof module !== "undefined") module.exports = Race
 })()

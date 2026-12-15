@@ -2,9 +2,11 @@
 const http=require('node:http')
 const fs=require('node:fs')
 const {lobby}=require('./lobby.cjs')
+const {lifetime,AccountError}=require('./accounts.cjs')
 const port=Number(process.env.PORT||8080)
 const db=lobby(process.env.DB_PATH||'drawstep.sqlite')
 const production=!!process.env.APP_ORIGIN
+const cookieName=production?'__Host-drawstep':'drawstep-session'
 const allowed=new Set(production?[process.env.APP_ORIGIN]:['http://localhost:'+port,'http://127.0.0.1:'+port])
 const limits=new Map()
 let bytes=0,hour=-1
@@ -36,7 +38,8 @@ const app=http.createServer(async(req,res)=>{
   if(req.method==='HEAD')return res.end()
   return fs.createReadStream(__dirname+'/../dist/index.html').pipe(res)
  }
- if(req.url!=='/api')return send(404,{error:'Unknown route'})
+ const isAccount=req.url==='/account'
+ if(!isAccount&&req.url!=='/api')return send(404,{error:'Unknown route'})
  if(!allowed.has(req.headers.origin))return send(403,{error:'Invalid origin'})
  res.setHeader('Access-Control-Allow-Origin',req.headers.origin)
  res.setHeader('Vary','Origin')
@@ -46,19 +49,31 @@ const app=http.createServer(async(req,res)=>{
  if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}
  const ip=production?req.headers['fly-client-ip']||'proxy':req.socket.remoteAddress
  if(!accept(ip)||bytes>32*1024*1024)return send(429,{error:'Server busy. Please try again later.'})
- if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return send(400,{error:'Invalid request.'})
+ if(isAccount&&req.headers['x-drawstep']!=='1')return send(403,{error:'Invalid request.'})
+ if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return send(400,{error:'Invalid request.'})
  try{
   let text=''
   req.setEncoding('utf8')
   for await(const chunk of req){
    text+=chunk
-   if(text.length>8192)return send(413,{error:'Request too large.'})
+   if(text.length>(isAccount?16384:8192))return send(413,{error:'Request too large.'})
   }
   const key=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1]
   const msg=JSON.parse(text)
   if(!msg||typeof msg.op!=='string')return send(400,{error:'Missing operation.'})
+  if(isAccount){
+   const pair=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))
+   const token=pair?.slice(cookieName.length+1)
+   const result=await db.account(token,msg,ip)
+   if(Object.hasOwn(result,'token')){
+    const value=result.token||''
+    res.setHeader('Set-Cookie',cookieName+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(value?lifetime:0)+(production?'; Secure':''))
+   }
+   return send(200,result.body)
+  }
   return send(200,db.request(key,msg))
  }catch(e){
+  if(e instanceof AccountError)return send(e.status,{error:e.message})
   const message=e.code||e instanceof TypeError||e instanceof SyntaxError?'Request could not be processed.':e.message
   send(400,{error:message})
  }

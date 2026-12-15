@@ -1,0 +1,50 @@
+/* Cards in play retain a visible, inspectable destination on both sides. */
+.table-zone{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.table-zone .battleline{margin:0;flex:1 1 155px;gap:9px}
+.table-zone .land-row{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:12px;min-width:0;max-width:100%}
+.land-group{display:grid;gap:4px;max-width:100%;justify-items:end}
+.land-group small,.last-spell small{color:#c3b8cb;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;font-weight:550}
+.land-group small b{color:var(--gold);font-weight:600}
+.land-pile{display:flex;padding:2px 3px;align-items:center;flex-wrap:wrap;gap:4px 0;justify-content:end}
+.played-land{position:relative;width:44px;height:57px;border:1px solid #ddbd91b3;overflow:hidden;border-radius:6px;box-shadow:0 2px 5px #06050aaa,0 0 0 1px #080610;background:#15111c}
+.played-land+.played-land{margin-left:-18px}
+.played-land .art{position:absolute;inset:-8% 0}
+.played-land.used{filter:saturate(.46) brightness(.78);transform:translateY(2px)}
+.played-land>svg{position:absolute;bottom:2px;right:2px;background:#0c0913d6;border-radius:6px;padding:2px;color:white}
+.played-land:hover,.played-land:focus-visible{z-index:2;transform:translateY(-4px);filter:none;border-color:var(--gold)}
+.last-spell{display:flex;align-items:center;gap:8px;max-width:183px;font-size:13px;text-align:left;overflow-wrap:anywhere;line-height:1.35;color:#eee2d6}
+.last-spell small{display:block;margin-bottom:3px}
+.last-spell .thumb{width:38px;height:49px;box-shadow:0 0 0 1px #ffffff25}
+.play-map .table-zone .unit{padding:4px 9px 4px 4px;background:#211d2df7;border:1px solid #a797b34f;border-radius:10px;box-shadow:0 3px 8px #0004}
+.play-map .table-zone .unit.attack{border-color:#e39263;background:#432921}
+.play-map .table-zone .unit.duel-paired{border-color:#bcf7d2;background:#213234}
+.table-zone .unit-info .thumb{width:54px;height:68px;border-radius:6px;box-shadow:0 0 0 1px #ffeece50}
+.table-zone .unit-info{gap:11px}
+.table-zone .unit-info .left{line-height:1.6;min-width:0}
+.table-zone .unit-info .left small{color:#c7bed3}
+@media(max-height:850px),(max-width:1050px){
+ .table-zone{gap:8px;margin:8px 0}
+ .table-zone .unit-info .thumb{width:44px;height:54px}
+ .played-land{width:38px;height:49px}
+ .table-zone .land-row{gap:9px}
+ .last-spell{max-width:143px}
+}
+@media(max-width:600px){
+ .table-zone .battleline{min-height:26px;flex-basis:128px}
+ .table-zone .unit-info .thumb{width:36px;height:46px}
+ .table-zone .unit-info{gap:7px}
+ .table-zone .land-row{gap:6px}
+ .table-zone .last-spell .thumb{width:27px;height:37px}
+ .table-zone .last-spell{font-size:11px;gap:5px;max-width:115px}
+ .table-zone .last-spell small,.table-zone .land-group small{font-size:9px;letter-spacing:.8px}
+ .played-land{width:32px;height:40px}
+ .played-land+.played-land{margin-left:-14px}
+}
+.combat-recap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.recap-info{color:var(--mute);font-weight:500}
+.recap-info span{font-size:12px}
+.recap-replay{padding:5px 8px;color:var(--gold);font-size:12px;gap:6px;border:1px solid #ffdc9c35;border-radius:6px}
+.recap-replay:hover{background:#ffdc9c10}
+body[data-motion="off"] .recap-replay{display:none}
+.review .combat-recap,.duel-centered .combat-recap{justify-content:center}
+@media(max-width:680px){.combat-recap{font-size:12px}.recap-info span{display:none}}

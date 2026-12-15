@@ -104,3 +104,35 @@
  #top nav button{padding:0;font-size:11px}
  .hud .pick span{max-width:30vw}
 }
+#top .player-entry{color:var(--gold);height:35px;min-width:34px;gap:6px;font-size:13px;font-weight:600}
+#top .player-entry:not(.signed){padding:0 11px;border-radius:8px;background:#f5c9860c;border-color:#edc08245}
+#top .player-entry:hover{background:#edc08222}
+#top .player-entry.signed,#top .player-entry .thumb{border-radius:50%}
+#top .player-entry .thumb{height:33px;width:33px;box-shadow:0 0 0 1px var(--gold)}
+@media(min-width:1281px) and (max-width:1480px){
+ #top .tools{gap:10px}
+ #top nav{gap:16px;left:47%}
+ #top .decks span{display:none}
+}
+@media(min-width:821px) and (max-width:1280px){
+ #top .player-entry span:not(.art,.thumb){display:none}
+ #top .player-entry:not(.signed){padding:0}
+ #top .tools{gap:6px}
+ #top nav{left:48%}
+}
+@media(max-width:680px){
+ #top .decks span,#top .tools i{display:none}
+ #top .tools{gap:6px}
+}
+@media(max-width:480px){
+ #top .player-entry span:not(.art,.thumb){display:none}
+ #top .player-entry:not(.signed){padding:0}
+ #top .tools{gap:4px}
+ #top .xp-badge{padding:0 6px}
+}
+@media(max-width:365px){
+ #top .tools{gap:2px}
+ #top .brand{font-size:18px}
+ #top .player-entry{min-width:30px}
+ #top .player-entry .thumb{width:29px;height:29px}
+}

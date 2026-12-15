@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    {"source": "/account", "destination": "https://drawstep-duels.fly.dev/account"}
+  ]
+}

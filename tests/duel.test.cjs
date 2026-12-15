@@ -166,3 +166,44 @@ test('duel progression terminates without leaking draws or unbounded logs', () =
   assert.equal(s.winner,null)
   assert.equal(s.turn,100)
 })
+
+test('played lands and last spells remain public to both seats while the hand stays private',()=>{
+ let s=start()
+ s.players[0].hand=[Decks.profile('Forest'),Decks.profile('Cinder Burst'),Decks.profile('Sparkfox')]
+ s=Duel.act(s,0,play(0))
+ s=Duel.act(s,0,play(0))
+ for(const seat of [0,1]){
+  const p=Duel.view(s,seat).players[0]
+  assert.equal(p.landCards[0].name,'Forest')
+  assert.equal(p.lastSpell.name,'Cinder Burst')
+  assert.equal(p.mana,0)
+  assert.equal(s.players[1].life,17)
+  if(seat===1)assert.equal(p.hand,undefined)
+ }
+ s=Duel.act(s,0,end())
+ s=Duel.act(s,1,end())
+ assert.equal(s.players[0].mana,1)
+ s=Duel.act(s,0,play(0))
+ assert.equal(s.players[0].board[0].name,'Sparkfox')
+ assert.equal(s.players[0].lastSpell.name,'Cinder Burst')
+})
+
+test('a blocked trade and a hit resolve once, shown to both players without private data',()=>{
+ let s=start()
+ s.players[0].board=[{...unit('Fox',2,1),art:4,private:'hidden'}, {...unit('Stag',4,3),art:5}]
+ s.players[1].board=[{...unit('Scout',1,2),art:3}]
+ s=Duel.act(s,0,end(0,1))
+ const plan=Duel.plan(s,[0,1],[{attacker:0,blocker:0}])
+ assert.equal(plan[0].guard.name,'Scout')
+ assert.equal(plan[1].damage,4)
+ assert.equal(s.lastCombat,undefined)
+ s=Duel.act(s,1,block({attacker:0,blocker:0}))
+ assert.deepEqual(s.lastCombat.hits,plan)
+ assert.equal(s.lastCombat.hits[0].damage,0)
+ assert.equal(s.lastCombat.hits[0].attackerLost,true)
+ assert.equal(s.lastCombat.hits[0].blockerLost,true)
+ assert.equal(s.lastCombat.hits[1].blocker,null)
+ assert.equal(s.players[1].life,16)
+ assert.equal(JSON.stringify(s.lastCombat).includes('hidden'),false)
+ for(const seat of [0,1])assert.deepEqual(Duel.view(s,seat).lastCombat,s.lastCombat)
+})

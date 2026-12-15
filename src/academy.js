@@ -190,7 +190,7 @@ const Academy = (() => {
   const worth = q => q.level ? 25 : 10
   let cache
   function progress(){
-    if(!cache) cache=get('academy-v1', null) || {first:{},done:{},streak:0,day:null}
+    if(!cache) cache=Progress.normalize(get('academy-v1',null),day())
     return cache
   }
   function summary(p, today){
@@ -218,10 +218,14 @@ const Academy = (() => {
     const id=key(q)
     const line=q.unordered?[...picks].sort().join(''):picks.join('')
     const correct=q.keys.includes(line)
-    if(!Object.hasOwn(p.first,id))p.first[id]=correct
+    if(!Object.hasOwn(p.first,id)){
+      p.first[id]=correct
+      ;(p.firstAttemptTimes??={})[id]=Date.now()
+    }
     const xp=correct&&!p.done[id]?worth(q):0
     if(correct){
       p.done[id]=true
+      if(!p.days?.includes(today))(p.days??=[]).push(today)
       if(p.day!==today){
         p.streak=p.day===today-1?p.streak+1:1
         p.day=today
@@ -268,7 +272,7 @@ const Academy = (() => {
     else if(a==='academy-grade'&&s.picks.length===n){
       const p=progress()
       s.result=score(p,q,s.picks,day())
-      save('academy-v1',p)
+      Account.report(p)
     }else return
     render()
     const focus=s.result?'#academy-result':a==='academy-pick'?'[data-a="academy-pick:'+v+':'+w+'"]':a==='academy-hint'?'[data-a="academy-hint:'+v+'"]':'#academy-task'
@@ -332,7 +336,11 @@ const Academy = (() => {
       '<div class="ac-foot"><small>First answers count toward accuracy. Solving awards XP once. Practice again tomorrow to extend your streak.</small>'+
       '<a href="https://magic.wizards.com/en/how-to-play" rel="noopener noreferrer" target="_blank">Official play guide ↗</a></div></section>'
   }
-  const api={render:view,action,stats}
+  function restore(value,reset){
+    cache=Progress.normalize(value,day())
+    if(reset){delete sessions.Learn;delete sessions.Train}
+  }
+  const api={render:view,action,stats,restore,day,tracks}
   if(typeof module!=='undefined'&&module.exports)module.exports={...api,tracks,score,summary,day}
   return api
 })()

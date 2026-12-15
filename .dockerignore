@@ -4,3 +4,5 @@
 !src
 !src/duel.js
 !src/decks.js
+!src/academy.js
+!src/progress.js

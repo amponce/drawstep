@@ -125,17 +125,6 @@ window.Effects = (() => {
       ],390+Math.random()*310,delay)
     }
   }
-  function trail(start,end,color){
-    if(!start||!end||disabled())return
-    const x=end.x-start.x,y=end.y-start.y,len=Math.hypot(x,y)
-    const rot='rotate('+Math.atan2(y,x)+'rad) '
-    const streak=sprite('streak',start,color,[
-      {opacity:0,transform:rot+'scaleX(.01)'},
-      {opacity:1,transform:rot+'scaleX(1)',offset:.6},
-      {opacity:0,transform:rot+'translateX('+len+'px) scaleX(.01)'}
-    ],310)
-    streak.style.width=len+'px'
-  }
   function deal(){
     const cards=list('.opening .hand .card')
     const center=spot(select('.opening .hand'))
@@ -159,19 +148,6 @@ window.Effects = (() => {
       mana:spot(select('.arena .gold'))
     }
   }
-  function combatLines(){
-    const sorted=(cards,attacking)=>cards.map((c,i)=>({...c,i})).filter(c=>c.attacking===attacking).sort((a,b)=>b.power-a.power||b.toughness-a.toughness)
-    const sides=[last.enemy,last.units]
-    sides.forEach((cards,side)=>{
-      const defenders=sorted(sides[1-side],false)
-      sorted(cards,true).slice(0,7).forEach((a,i)=>{
-        const target=defenders[i]?origin.units[1-side]?.[defenders[i].i]:origin.life[1-side]
-        const color=side?'#ffdb92':'#ff8f89'
-        trail(origin.units[side]?.[a.i],target,color)
-        if(defenders[i])burst(target,color,6,100)
-      })
-    })
-  }
   function feedback(b){
     const events=b.log.slice(last.events).map(line=>line.replace(/^T\d+ · /,''))
     if(!events.length)return
@@ -179,22 +155,10 @@ window.Effects = (() => {
     const combat=events.some(row=>row.startsWith('Combat ·'))
     if(played)sound(b.lands>last.lands?[330,494]:[392,523])
     else if(combat)sound([147,110])
-    if(!origin||disabled())return
+    if(!origin||disabled()||played)return
     const life=list('.arena h3').map(spot)
-    const mana=spot(select('.arena .gold'))
     const newUnits=list('.arena .battleline').map(row=>[...row.querySelectorAll('.unit')])
-    if(played){
-      const card=origin.cards[last.hand.indexOf(events[0].slice(7))]
-      const removed=last.enemy.findIndex(c=>events[1]==='Removed '+c.name)
-      let target=mana,color='#a0f3da'
-      if(b.enemyLife<last.enemyLife){target=life[0]||origin.life[0];color='#ff8e60'}
-      else if(b.board.length>last.units.length){target=spot(newUnits[1]?.at(-1));color='#ffdc91'}
-      else if(removed>=0){target=origin.units[0]?.[removed];color='#d3a4ff'}
-      else if(events[1]?.startsWith('Drew ')){target=spot(list('.pile .card').at(-1));color='#96d8ff'}
-      if(!fast)trail(card,target,color)
-      if(target)burst(target,color,fast?3:14)
-    }
-    if(combat&&!fast)combatLines()
+    if(combat)return
     if(!fast){
       const draws=events.filter(e=>e.startsWith('Drew ')).length
       if(draws)for(const node of list('.pile .card').slice(-draws))animate(node,[{opacity:.2,transform:'perspective(700px) rotateY(65deg) translateY(-26px)'},{}],330)
@@ -219,7 +183,7 @@ window.Effects = (() => {
     if(!options)configure()
     LivingArt.sync()
     const b=s.race
-    const battle=!!(b&&select('.board .arena'))
+    const battle=!!(tab==='Practice'&&b&&select('.board .arena'))
     const hand=select('.opening .hand')?s.hand:null
     if(hand&&hand!==last?.handRef){deal();sound([294,440])}
     if(last?.battle&&b&&last.race===b){
@@ -235,5 +199,28 @@ window.Effects = (() => {
       hand:b.hand.map(c=>c.name),units:b.board.map(c=>({...c})),enemy:b.enemy.map(c=>({...c}))})
     origin=null
   }
-  return {before,after,settings,apply}
+  function impact(type){
+    if(!options?.audio||document.hidden)return
+    if(type==='win')return sound([330,415,494,660])
+    if(type==='loss')return sound([247,196,147])
+    if(type==='cast')return sound([392,523])
+    try{
+      audio ||= new AudioContext()
+      audio.resume().catch(()=>{})
+      const t=audio.currentTime
+      const block=type==='block'
+      for(const start of block?[580,874,1440]:[145,76]){
+        const oscillator=audio.createOscillator(),gain=audio.createGain()
+        oscillator.type=block?'sine':'triangle'
+        oscillator.frequency.setValueAtTime(start,t)
+        oscillator.frequency.exponentialRampToValueAtTime(start*(block?.86:.3),t+.16)
+        gain.gain.setValueAtTime(.0001,t)
+        gain.gain.exponentialRampToValueAtTime(block?.028:.085,t+.008)
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.32)
+        oscillator.connect(gain).connect(audio.destination)
+        oscillator.start(t);oscillator.stop(t+.34)
+      }
+    }catch{}
+  }
+  return {before,after,settings,apply,impact}
 })()

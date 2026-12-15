@@ -1,0 +1,24 @@
+/* Preview paths travel with the battlefield. Resolved impacts use a separate
+   click-through layer so replacing a unit never interrupts its departure. */
+.play-map .arena{position:relative}
+.fight-plan,.fight-stage,.fight-stage *{pointer-events:none!important}
+.fight-plan{position:absolute;inset:0;width:100%;height:100%;z-index:2;border-radius:inherit;overflow:hidden}
+.fight-plan path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.fight-plan .route{stroke-width:1.8;stroke-dasharray:5 8;animation:flow-hit 1.3s linear infinite}
+.fight-plan .aim{stroke-width:2.2;filter:drop-shadow(0 1px 2px #080716)}
+@keyframes flow-hit{to{stroke-dashoffset:-26}}
+.fight-stage{position:fixed;inset:0;z-index:13;overflow:hidden;contain:strict}
+.fight-stage>*{position:absolute;translate:-50% -50%;transform-origin:center}
+.fight-avatar{width:57px;height:72px;overflow:hidden;box-shadow:0 8px 17px #070411c9,0 0 14px currentColor;border:2px solid currentColor;border-radius:8px;background:#130c16}
+.fight-avatar .art{position:absolute;inset:-8% 0}
+.fight-avatar.shard{border:none;box-shadow:none;border-radius:0}
+.fight-surge{width:150px;height:150px;mix-blend-mode:screen;background:radial-gradient(ellipse at center,#fffdd5 0, currentColor 10%,transparent 63%);border-radius:50%}
+.fight-wave{height:96px;width:96px;border:2px solid currentColor;border-radius:50%;box-shadow:0 0 20px currentColor,inset 0 0 12px currentColor}
+.fight-splinter{width:4px;height:13px;border-radius:90% 20%;background:currentColor;box-shadow:0 0 8px currentColor}
+.fight-shield{filter:drop-shadow(0 0 7px #68dfff);color:#c9fbff}
+.fight-impact{display:flex;align-items:center;justify-content:center;gap:5px;color:#fff;max-width:88vw;white-space:nowrap;box-shadow:0 4px 12px #03040a66;background:#14121df2;border:1px solid currentColor;border-radius:7px;padding:6px 11px;font-size:14px;font-weight:630;line-height:1.2}
+.fight-life{font:700 34px var(--book);text-shadow:0 2px 2px #090714,0 0 5px #210007,0 0 14px #d54920}
+.fight-title{position:relative}
+@media(max-width:600px){.fight-avatar{width:42px;height:54px}.fight-impact{font-size:12px;padding:5px 8px}.fight-life{font-size:28px}}
+body[data-motion="off"] .fight-stage{display:none}
+@media(prefers-reduced-motion:reduce){.fight-stage{display:none}.fight-plan .route{animation:none}}
