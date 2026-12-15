@@ -1,0 +1,8 @@
+const fs = require('node:fs')
+const read = n=>fs.readFileSync(__dirname+'/src/'+n,'utf8')
+let html = read('page.html')
+const scripts = ['decks.js','engine.js','icons.js','artprompts.js','app.js'].map(read).join('\n;\n')
+html=html.replace('/*APP*/',()=> 'const profiles='+read('lookup.json').replaceAll('<','\\u003c')+';\n'+scripts).replace('/*CSS*/',()=>read('style.css'))
+for(const asset of ['sky','grid']) html=html.replace('@@'+asset,fs.readFileSync(__dirname+'/src/'+asset+'.webp').toString('base64'))
+fs.mkdirSync(__dirname+'/dist',{recursive:true})
+fs.writeFileSync(__dirname+'/dist/index.html',html)
