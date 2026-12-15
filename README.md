@@ -24,6 +24,14 @@ All game modes support guest play. To take progress to another device, choose **
 - **Analyze** has a sample replay plus recorded solo games. Rewind to a decision and choose **Try another line** to compare outcomes with the same draws. **Share this step** makes a link containing the full solo game and an optional comment. Anyone with that link can see the deck, opening hand and draw order. Private session notes are excluded.
 - **Settings** controls the level of playtest coaching, animation, sound effects and battlefield palettes. Additional palettes unlock after one, three and five completed solo sessions. Sound is initially off. Living landscape and Animated card art can be turned off independently. Device preferences for reduced motion take priority.
 
+## Simulated coaches
+
+[Open the coach panel](https://drawstep-umber.vercel.app/#coaches) or select **Coach panel** in Train, an opening hand, a solo playtest or a replay. Pick a decision before revealing the votes. The optional reasoning field stays in the current review. Coach picks do not change XP, your game or your rating.
+
+Three local strategies favor damage, defense and resources. They are simulations with no human endorsement. Opening-hand coaches compare the visible hand against 256 seeded redraws from the same deck and choose bottom cards separately. A vote favors keeping if its score meets that coach’s average redraw score. The number of higher-scoring redraws is a separate descriptive statistic. Costs use generic mana.
+
+For board decisions the panel evaluates one turn, including the scripted response, from visible cards. It considers up to four spells, limits the number of cast sequences and samples large attacks. New draws count toward hand size but their identities are hidden. The **Test** buttons in replays play out an alternative with the original draws. Coaches are unavailable during head-to-head games.
+
 ## Build and run
 
 Use Node.js 24 with built-in SQLite. No package installation is required.
@@ -45,6 +53,7 @@ python3 tests/test_interaction.py
 python3 tests/test_v2.py
 python3 tests/test_living_art.py
 python3 tests/test_modes.py
+python3 tests/test_coaches.py
 python3 tests/test_accounts.py
 python3 tests/test_combat_fx.py
 python3 tests/test_multiplayer.py

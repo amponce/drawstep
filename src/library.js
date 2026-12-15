@@ -82,7 +82,7 @@ const Library=(()=>{
    for(const rev of outbox.keys())remove(prefix()+rev)
    remove(scoped('selected'));remove(scoped('current'))
   }
-  if(panel.open&&!panel.querySelector('.player-panel'))close()
+  if(panel.open&&!panel.querySelector('.player-panel,.mentor-demo'))close()
   owner=id
   cursor=0;remote.clear();outbox.clear()
   undo=edit=editSource=noteSource=null

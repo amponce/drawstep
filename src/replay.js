@@ -213,7 +213,7 @@
       (b.result?'':'<div class="rp-forecast">Combat · Deal '+p.outgoing+' · Take '+p.incoming+' · Lose '+p.allyLosses+' · Remove '+p.enemyLosses+'</div>')+
       '<div class="between wrap"><b>You · '+b.life+' life</b><span class="gold">'+b.mana+' / '+b.lands+' mana</span></div>'+
       cardRow(b.board,'board',active,b)+'<b>Your hand · '+b.hand.length+'</b>'+cardRow(b.hand,'hand',active,b)+'</div>'+
-      '<aside class="rp-aside">'+(view.note&&pos===view.sharedAt?'<div class="rule-box"><b>Shared comment</b><p class="note">'+esc(view.note)+'</p></div>':'')+sidebar+actions+(branch?'':replayButton('share','Share this step'))+'</aside></div>'+
+      '<aside class="rp-aside">'+(!b.result&&!b.pending?replayButton('panel',icon('target',16)+'Coach panel','btn'):'')+(view.note&&pos===view.sharedAt?'<div class="rule-box"><b>Shared comment</b><p class="note">'+esc(view.note)+'</p></div>':'')+sidebar+actions+(branch?'':replayButton('share','Share this step'))+'</aside></div>'+
       '<details><summary>Turn log up to this point</summary>'+logHTML(b.log)+'</details></div></section>'
   }
 
@@ -222,7 +222,20 @@
     open(tape,'Shared game',false)
     Object.assign(view,{pos,note,sharedAt:pos})
   }
+  function testLine(moves){
+    const start=view.branch?.at(-1)||view.walk[view.pos]
+    if(!view.branch)view.branch=[start]
+    for(const move of moves)view.branch.push(advance(view.branch.at(-1),move))
+    render(true)
+  }
+  function tryExample(tape,pos,moves){
+    tab='History'
+    open(tape,'Practice decision',false)
+    view.pos=pos
+    testLine(moves)
+  }
   function action(a,v,w){
+    if(a==='replay-panel'&&view)return Coaches.position(view.branch?.at(-1)||view.walk[view.pos],testLine)
     if(a==='replay-share')return Share.dialog(view.tape,view.pos,view.pos===view.sharedAt?view.note:'')
     if(a==='replay-copy')return Share.copy()
     const index=Number(v)
@@ -247,7 +260,7 @@
     render(['replay-open','replay-example','replay-focus','replay-back'].includes(a))
   }
 
-  const api={reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
+  const api={tryExample,reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
   root.Replay=api
   if(typeof module!=='undefined')module.exports=api
 })(globalThis,typeof module!=='undefined'?require('./engine.js'):Race)
