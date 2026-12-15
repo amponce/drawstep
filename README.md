@@ -6,11 +6,11 @@ Drawstep is an independent tournament practice tool. Play a solo drill, try a di
 
 ## What to try
 
-- **Play** starts with a sample hand. Import an Arena or plain text list in My decks, then practice the London mulligan, land drops, sequencing or timed matches. The clock includes sideboarding and ends at zero without extra turns.
-- **Learn** includes ten interactive lessons. Try an answer, read the explanation and retry. **Train** rotates a daily challenge from twelve tactical puzzles. First attempts count toward skill accuracy. Solving a question earns XP once.
+- **Play** starts with a sample hand. Import an Arena or plain text list in My decks, then practice the London mulligan, land drops, sequencing or timed matches. Select the active mode again or use **Exit drill** for the mode chooser. **Play hand** takes your current hand into a playtest. The clock includes sideboarding and ends at zero without extra turns.
+- **Learn** includes ten interactive lessons. Try an answer, read the explanation and retry. **Train** rotates a daily challenge from twelve tactical puzzles. First attempts count toward skill accuracy. Select the XP badge for your streak and totals. Each lesson awards 10 XP and each puzzle awards 25 XP once on first solve.
 - **Compete** has private links, a rated queue and pass-and-play. Both players choose from three practice decks, start with three lands and four spells, and alternate turns. Select attackers and assign blockers manually. In Tournament night, enter 4–16 local players and report match results to generate Swiss pairings and standings.
 - **Analyze** has a sample replay plus recorded solo games. Rewind to a decision and choose **Try another line** to compare outcomes with the same draws. **Share this step** makes a link containing the full solo game and an optional comment. Anyone with that link can see the deck, opening hand and draw order. Private session notes are excluded.
-- **Settings** controls the level of playtest coaching, animation, sound effects and battlefield palettes. Additional palettes unlock after one, three and five completed solo sessions. Sound is initially off. Device preferences for reduced motion take priority.
+- **Settings** controls the level of playtest coaching, animation, sound effects and battlefield palettes. Additional palettes unlock after one, three and five completed solo sessions. Sound is initially off. Living landscape and Animated card art can be turned off independently. Device preferences for reduced motion take priority.
 
 ## Build and run
 
@@ -31,6 +31,8 @@ python3 tests/test_ui.py
 python3 tests/test_log.py
 python3 tests/test_interaction.py
 python3 tests/test_v2.py
+python3 tests/test_living_art.py
+python3 tests/test_modes.py
 python3 tests/test_multiplayer.py
 ```
 

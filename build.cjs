@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const read = name => fs.readFileSync(__dirname+'/src/'+name,'utf8')
-const scripts = ['decks','engine','icons','artprompts','duel','online','academy','arena','tournament','share','replay','effects','app']
+const scripts = ['decks','engine','icons','artprompts','duel','online','academy','arena','tournament','share','replay','horizon','living-art','effects','app']
 const styles = ['style','navigation','academy','arena','tournament','replay','effects']
 const profiles = read('lookup.json').replaceAll('<','\\u003c')
 let html = read('page.html')

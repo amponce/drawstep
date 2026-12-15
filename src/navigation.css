@@ -39,3 +39,68 @@
  #top .tools{gap:8px}
 }
 @media(max-width:390px){#top .decks span{display:none}}
+
+#top .xp-badge{color:var(--gold);font-weight:600;font-size:12px;gap:6px;height:32px;border:1px solid #dcb37447;border-radius:18px;background:#f5c9860a;padding:0 11px}
+#top .xp-badge:hover{background:#f5c98624}
+.xp-part progress{width:100%;accent-color:var(--gold);height:10px}
+.xp-part .between span{color:var(--gold);font-size:14px}
+.mode-home{text-align:center;max-width:1030px;margin:auto;padding:clamp(62px,10vh,120px) 0}
+.mode-home .pick{margin:24px auto 32px}
+.mode-home .modegrid{margin:12px 0 34px;gap:20px}
+.mode-home .mode{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0;overflow:hidden;isolation:isolate;gap:0}
+.mode-home .mode:hover{transform:translateY(-4px)}
+.mode-home .mode>svg{position:absolute;right:16px;bottom:68px;color:var(--gold)}
+.mode-home .mode-art{display:block;position:relative;width:100%;height:clamp(160px,24vh,260px);overflow:hidden}
+.mode-art .art{position:absolute;width:100%;aspect-ratio:2/3;top:50%;transform:translateY(-38%)}
+.mode:first-child .mode-art .art{transform:translateY(-24%)}
+.mode-art:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 52%,#1b1923)}
+.mode-home .mode-copy{padding:0 24px 24px;display:block;position:relative}
+.mode-home .mode-copy b{font-size:25px;display:block;margin-bottom:10px}
+.mode-home .mode-copy small{display:block;font-size:14px;line-height:1.45}
+.leave-mode{font-size:13px;color:var(--mute);margin:12px auto}
+@media(max-width:1280px){
+ #top .tools{gap:9px}
+ #top nav{gap:13px}
+ #top .decks span{display:none}
+}
+@media(min-width:821px) and (max-width:1040px){
+ #top nav{left:48%;gap:8px}
+ #top nav button svg{display:none}
+ #top .tools{gap:7px}
+ #top .tools i{display:none}
+ #top .xp-badge{padding:0 8px}
+ #top .brand{font-size:21px}
+}
+@media(max-width:820px){
+ #top .decks span{display:inline}
+ .mode-home{padding:40px 0}
+ .mode-home .modegrid{gap:12px;grid-template-columns:1fr;margin:0 0 20px}
+ .mode-home .mode{flex-direction:row;align-items:center;min-height:112px}
+ .mode-home .mode-art{align-self:stretch;width:30%;flex:none;min-height:112px;height:auto}
+ .mode-home .mode-copy{padding:16px 18px 16px 12px}
+ .mode-home .mode-copy small{font-size:13px}
+ .mode-home .mode-copy b{font-size:20px;margin:0 0 5px}
+ .mode-home .mode>svg{display:none}
+ .mode-home .pick{margin:18px auto 24px}
+ .mode-art:after{background:linear-gradient(90deg,transparent 48%,#1c1a24)}
+}
+@media(max-width:560px){
+ #top .decks span,#top .tools i{display:none}
+ #top .tools{gap:5px}
+ #top .xp-badge{padding:0 8px}
+ .opening .subactions{gap:9px;flex-wrap:wrap;font-size:12px}
+ .opening .subactions button{gap:4px}
+ .opening .subactions svg{display:none}
+ .mode-home .mode-copy{text-align:left}
+}
+@media(max-width:365px){
+ #top .brand{font-size:19px;gap:4px}
+ #top .brand svg{width:24px}
+ #top .xp-badge svg{display:none}
+ .opening .subactions{gap:6px;font-size:11.5px}
+}
+@media(max-width:365px){
+ #top nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+ #top nav button{padding:0;font-size:11px}
+ .hud .pick span{max-width:30vw}
+}

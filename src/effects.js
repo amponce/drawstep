@@ -14,10 +14,13 @@ window.Effects = (() => {
   const disabled = () => !motion() || document.hidden
 
   function configure() {
-    if (!options) options = {...{field:'sunset',motion:true,audio:false},...get('effects',{})}
+    if (!options) options = {...{field:'sunset',motion:true,audio:false,sky:true,cards:true},...get('effects',{})}
     const field = fields.find(([id,,threshold])=>id===options.field && threshold<=completed())
     document.body.dataset.field = field ? field[0] : 'sunset'
     document.body.dataset.motion = motion() ? 'on' : 'off'
+    document.body.dataset.sky=options.sky?'on':'off'
+    document.body.dataset.cards=options.cards?'on':'off'
+    LivingArt.sync()
     const scene = select('.scene')
     if (scene && !scene.querySelector('.fx-mist')) {
       const mist = document.createElement('i')
@@ -40,11 +43,13 @@ window.Effects = (() => {
     return '<div class="fx-controls"><label>Battlefield palette<select id="fx-palette">'+choices+'</select></label><small>'+
       (next?'Finish '+(next[2]-n)+' more session'+(next[2]-n===1?'':'s')+' to unlock '+next[1]+'. A completed drill counts.':'All battlefield palettes unlocked.')+
       '</small><div class="row"><label><input id="fx-motion" type="checkbox" '+(options.motion?'checked':'')+'>Animations</label><label><input id="fx-sound" type="checkbox" '+(options.audio?'checked':'')+'>Sound effects</label></div>'+
+      '<div class="row"><label><input id="fx-sky" type="checkbox" '+(options.sky?'checked':'')+'>Living landscape</label>'+
+      '<label><input id="fx-cards" type="checkbox" '+(options.cards?'checked':'')+'>Animated card art</label></div>'+
       (reduce.matches?'<small>Motion is reduced by your device settings.</small>':'')+'</div>'
   }
   function apply(){
     if (!$('fx-palette')) return
-    options={field:$('fx-palette').value,motion:$('fx-motion').checked,audio:$('fx-sound').checked}
+    options={field:$('fx-palette').value,motion:$('fx-motion').checked,audio:$('fx-sound').checked,sky:$('fx-sky').checked,cards:$('fx-cards').checked}
     save('effects',options)
     configure()
     if(!motion())layer?.replaceChildren()
@@ -212,6 +217,7 @@ window.Effects = (() => {
   }
   function after(){
     if(!options)configure()
+    LivingArt.sync()
     const b=s.race
     const battle=!!(b&&select('.board .arena'))
     const hand=select('.opening .hand')?s.hand:null
