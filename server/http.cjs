@@ -27,8 +27,13 @@ const app=http.createServer(async(req,res)=>{
   res.end(body)
  }
  if(req.url==='/health')return send(200,{ok:true})
- if(!production&&req.url==='/'&&req.method==='GET'){
+ if(req.url.split('?')[0]==='/'&&(req.method==='GET'||req.method==='HEAD')){
+  if(production){
+   res.writeHead(302,{Location:new URL('/',process.env.APP_ORIGIN).href,'Cache-Control':'no-store'})
+   return res.end()
+  }
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
+  if(req.method==='HEAD')return res.end()
   return fs.createReadStream(__dirname+'/../dist/index.html').pipe(res)
  }
  if(req.url!=='/api')return send(404,{error:'Unknown route'})
@@ -62,4 +67,4 @@ setInterval(()=>{
  for(const [k,v] of limits)if(v.until<Date.now())limits.delete(k)
  db.cleanup()
 },30000).unref()
-app.listen(port,production?'0.0.0.0':'127.0.0.1',()=>console.log('Drawstep listening on port '+port))
+app.listen(port,production&&port?'0.0.0.0':'127.0.0.1',()=>console.log('Drawstep listening on port '+app.address().port))
