@@ -91,6 +91,12 @@ try:
   assert p.locator('.duel-score.won').count()==1
   assert '(you)' in p.locator('.duel-scores').inner_text()
   if p==a:p.screenshot(path=screens/'result-duel.png')
+  assert p.evaluate('Online.state.view.review.seat===Online.state.seat')
+  click(p,'report-duel')
+  assert p.locator('.mr-overview').count()==1
+  assert p.evaluate('historyRows[0].mode===3')
+  if p==a:p.screenshot(path=screens/'duel-report.png')
+  click(p,'tab:Compete')
   click(p,'arena-leave')
   wait(p,'!Online.state&&!Online.busy')
  print('Two-player private match, turn transfer, hand privacy, reload and result passed')

@@ -114,6 +114,8 @@
       return '<div class="rp-skill"><span>'+esc(x.name)+'</span><meter min="0" max="'+x.attempts+'" value="'+x.correct+'"></meter><b>'+pct+'%</b><small>'+x.correct+' / '+x.attempts+'</small></div>'
     }).join('')
     const last=recent[0]
+    const latest=historyRows.findIndex(r=>r.duel||r.partial||r.games?.some(g=>g.replay))
+    const match=historyRows[latest]
     let focus='Find the missed land drop',detail='Explore a sample game against Aggro. On turn two, try playing your land before attacking.',link='example'
     if(last){
       const tape=last.g.replay, points=tips(frames(tape),tape.moves)
@@ -122,25 +124,31 @@
       detail=point?.body || 'Step through your decisions against '+last.r.opp+'. Try a different line with the same draws.'
       link='focus:'+last.i+':'+last.j
     }
+    if(match&&(match.duel||match.partial||match.mode===2)){
+      focus=match.duel?'Review your duel':'Review the full match'
+      detail=match.deck+' vs '+match.opp+' · '+match.result+' · Compare decisions and choose your next drill.'
+      link=null
+    }
     const rows=historyRows.map((r,i)=>{
       const games=(r.games||[]).flatMap((g,j)=>g.replay?.version===1?
         [replayButton('open:'+i+':'+j,icon('play',13)+(r.games.length>1?'Game '+(j+1)+' · '+label(g.result):'Replay'),'btn rp-replay')]:[])
-      return '<article class="rp-session">'+btn('detail:'+i,icon(['cards','practice','trophy'][r.mode],21)+
-        '<span><b>'+esc(r.deck)+(r.note?' · Notes':'')+'</b><small>'+modes[r.mode]+(r.mode?' · '+esc(r.opp):'')+' · '+new Date(r.at).toLocaleDateString()+'</small></span>'+
+      const review=MatchReport.button(i)
+      return '<article class="rp-session">'+btn('detail:'+i,icon(['cards','practice','trophy','practice'][r.mode],21)+
+        '<span><b>'+esc(r.deck)+(r.note?' · Notes':'')+'</b><small>'+(r.mode===3?(r.ranked?'Ranked duel':'Friendly duel'):modes[r.mode])+(r.mode?' · '+esc(r.opp):'')+' · '+new Date(r.at).toLocaleDateString()+'</small></span>'+
         '<span class="push gold">'+esc(r.result)+' '+esc(r.score||'')+'</span>'+icon('right',14),'rp-note')+
-        (games.length?'<div class="row wrap">'+games.join('')+'</div>':'')+'</article>'
+        (games.length||review?'<div class="row wrap">'+review+games.join('')+'</div>':'')+'</article>'
     }).join('')
-    return '<section class="shell rp"><div class="between wrap"><h1>Analyze</h1>'+replayButton('example',icon('play',15)+'Sample replay','glass')+'</div>'+
-      '<div class="rp-grid"><div class="box rp-focus"><div class="eyebrow">'+(last?'Review suggestion':'Sample decision')+'</div><h2>'+esc(focus)+'</h2><p>'+esc(detail)+'</p>'+
-      replayButton(link,'Explore this turn '+icon('arrow',16),'btn primary')+'</div>'+
+    return '<section class="shell rp"><div class="between wrap"><h1>Analyze</h1><div class="row wrap">'+btn('report-example',icon('chart',16)+'Sample review','glass')+replayButton('example',icon('play',15)+'Sample replay','glass')+'</div></div>'+
+      '<div class="rp-grid"><div class="box rp-focus"><div class="eyebrow">'+(match?'Review suggestion':'Sample decision')+'</div><h2>'+esc(focus)+'</h2><p>'+esc(detail)+'</p>'+
+      '<div class="row wrap">'+(match?MatchReport.button(latest,'btn primary'):btn('report-example','Review the match','btn primary'))+(link?replayButton(link,'Explore this turn '+icon('arrow',16),'btn'):'')+'</div></div>'+
       '<div class="box rp-skills"><div class="eyebrow">Training accuracy</div>'+
       (skillRows?'<div>'+skillRows+'</div>':'<h3>Build your skill profile</h3><p>Answer tactical puzzles to see which decisions need more practice.</p>')+
       btn('academy-recommend',icon('practice',16)+'Suggested puzzle','btn')+'</div></div>'+
       '<div class="box"><div class="between wrap"><h2>Session history</h2><small>Last 120 sessions'+(Account.user?' across devices':' on this device')+'</small></div>'+Library.banner()+
-      '<div class="rp-summary">'+group('Games won',games.length?wins+' / '+games.length:'—')+
+      '<div class="rp-summary">'+group('Solo games won',games.length?wins+' / '+games.length:'—')+
       group('Mulligan rate',sample.length?Math.round(100*kept/sample.length)+'%':'—')+
       group('Replayable games',recent.length)+'</div>'+
-      (rows||'<p>Finish a playtest or timed match to save a replay. Your drills and notes also appear here.</p>')+'</div></section>'
+      (rows||'<p>Finish a duel, playtest or timed match for a coaching review. Your drills and notes also appear here.</p>')+'</div></section>'
   }
 
   function open(tape,name,focus){
@@ -204,7 +212,7 @@
       '<div class="eyebrow">Decision review</div><h3>'+esc(coach?.topic||'Read the board')+'</h3><p>'+esc(advice)+'</p>'+
       (nextNote&&nextNote.index!==pos?replayButton('step:'+nextNote.index,'Review turn '+nextNote.turn+' '+icon('right',14),'rp-link'):'')+
       '<small>Suggestions use the recorded board and the practice rules. Compare the outcome yourself.</small>'
-    return '<section class="shell rp"><div class="between wrap"><h2>'+heading+'</h2>'+replayButton('back',icon('history',16)+'All sessions','glass')+'</div>'+
+    return '<section class="shell rp">'+MatchReport.returnLink()+'<div class="between wrap"><h2>'+heading+'</h2>'+replayButton('back',icon('history',16)+'All sessions','glass')+'</div>'+
       '<div class="box rp-player"><div class="between wrap"><h3>'+esc(name)+' vs '+esc(b.opponent)+'</h3><div class="row wrap">'+navigation+'</div></div>'+
       (branch?'<p>Branching from turn '+walk[pos].turn+', step '+pos+'. The saved game stays unchanged.</p>':'<div class="rp-turns"><small>Jump to turn</small>'+turns.join('')+'</div>')+
       '<div class="rp-move" aria-live="polite"><b>Turn '+b.turn+'</b> '+esc(last)+(b.result?' · '+label(b.result):'')+'</div>'+
@@ -260,7 +268,14 @@
     render(['replay-open','replay-example','replay-focus','replay-back'].includes(a))
   }
 
-  const api={tryExample,reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
+  function reviewStep(tape,name,index,moves){
+    open(tape,name,false)
+    view.pos=index
+    tab='History'
+    if(moves)testLine(moves)
+    else render(true)
+  }
+  const api={reviewStep,tryExample,reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
   root.Replay=api
   if(typeof module!=='undefined')module.exports=api
 })(globalThis,typeof module!=='undefined'?require('./engine.js'):Race)

@@ -24,12 +24,12 @@ const Coaches=(()=>{
   const controls='<div class="mentor-options"><label>Opponent<select id="mentorOpp">'+options(enemies,opponent)+'</select></label>'+
    '<label>Position<select id="mentorPos">'+options(['Play','Draw'],onPlay?'Play':'Draw')+'</select></label></div>'
   const actions=button('vote:0',icon('check')+'Keep '+(7-mulls),'btn primary')+button('vote:1',icon('shuffle')+'Mulligan to '+(6-mulls))
-  frame(name+' · '+(demo?'Practice hand':'Current hand'),
+  frame(name+' · '+(demo?'Practice hand':source==='recorded'?'Recorded hand':'Current hand'),
    '<div class="mentor-heading"><h3>Would you keep this hand?</h3>'+controls+'</div>'+
    '<div class="mentor-hand">'+hand.map(c=>'<div class="mentor-tile">'+card(c,3)+'</div>').join('')+'</div>'+
    '<p>Choose first, then see how three strategies evaluate this hand. This decision is practice only.</p>'+
    rationale()+'<div class="actions">'+actions+'</div>'+
-   '<div class="mentor-footer">'+(demo?button('redraw','Deal another hand','mentor-text')+button('example','Try a combat decision '+icon('right',14),'mentor-text'):button('close','Back to game','mentor-text'))+'</div>')
+   '<div class="mentor-footer">'+(demo?button('redraw','Deal another hand','mentor-text')+button('example','Try a combat decision '+icon('right',14),'mentor-text'):button('close',source==='recorded'?'Back to review':'Back to game','mentor-text'))+'</div>')
   $('mentorOpp').onchange=e=>session.opponent=e.target.value
   $('mentorPos').onchange=e=>session.onPlay=e.target.value==='Play'
  }
@@ -120,5 +120,5 @@ const Coaches=(()=>{
   }
  }
  document.getElementById('panel').addEventListener('close',()=>{if(!panel.open)session=null})
- return {action,previewButton,position}
+ return {action,previewButton,position,opening}
 })()

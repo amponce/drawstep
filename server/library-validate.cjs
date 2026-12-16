@@ -106,12 +106,69 @@ function game(g){
  if(g.replay!=null)value.replay=replay(g.replay)
  return value
 }
+function duel(t){
+ object(t)
+ check(t.version===1&&typeof t.key==='string'&&/^[a-f0-9]{32}$/.test(t.key))
+ const seat=integer(t.seat,1)
+ const decks=rows(t.decks,2,n=>integer(n,2),2)
+ const frames=rows(t.frames,162,f=>{
+  object(f)
+  const active=integer(f.active,1)
+  const players=rows(f.players,2,(p,i)=>{
+   object(p)
+   const board=rows(p.board,60,n=>{
+    integer(n,globalThis.Decks.samples[decks[i]].main.length*4-1)
+    check(globalThis.Decks.samples[decks[i]].main[n>>2].kind==='threat')
+    return n
+   })
+   return {life:integer(p.life,20,1),lands:integer(p.lands,60),mana:integer(p.mana,p.lands),landPlayed:flag(p.landPlayed),board}
+  },2)
+  const hand=rows(f.hand,60,n=>integer(n,globalThis.Decks.samples[decks[seat]].main.length-1))
+  const indices=xs=>{
+   const ids=rows(xs,60,n=>integer(n,players[active].board.length-1))
+   check(new Set(ids).size===ids.length)
+   return ids
+  }
+  const attackers=indices(f.attackers)
+  const a=f.action
+  object(a)
+  const type=oneOf(a.type,['play','end','block','concede'])
+  const action={type}
+  if(type==='play'){
+   check(active===seat)
+   action.index=integer(a.index,hand.length-1)
+  }
+  if(type==='end'){
+   check(active===seat)
+   action.attackers=indices(a.attackers)
+  }
+  if(type==='block'){
+   check(active!==seat&&attackers.length>0)
+   const assigned=new Set(),used=new Set()
+   action.blocks=rows(a.blocks,attackers.length,pair=>{
+    object(pair)
+    const {attacker,blocker}=pair
+    check(attackers.includes(attacker)&&!assigned.has(attacker))
+    integer(blocker,players[seat].board.length-1)
+    check(!used.has(blocker)&&!(players[seat].board[blocker]&2))
+    used.add(blocker);assigned.add(attacker)
+    return {attacker,blocker}
+   })
+  }
+  return {turn:integer(f.turn,100,1),active,players,hand,attackers,action}
+ })
+ return {version:1,key:t.key,seat,decks,frames}
+}
 function session(item){
- const mode=integer(item.mode,2)
+ const mode=integer(item.mode,3)
  const value={mode,at:integer(item.at,8640000000000000),deck:name(item.deck,80),
   opp:opponent(item.opp),seconds:integer(item.seconds,Number.MAX_SAFE_INTEGER),
-  hands:rows(item.hands,mode===2?16:1,hand,mode===2?0:1)}
- if(mode===0){
+  hands:rows(item.hands,mode===2?16:mode===3?0:1,hand,mode>=2?0:1)}
+ if(mode===3){
+  value.duel=duel(item.duel)
+  value.ranked=flag(item.ranked)
+  value.result=oneOf(item.result,['Win','Loss','Draw'])
+ }else if(mode===0){
   check(item.result==='Kept '+value.hands[0].cards.length&&item.games===undefined&&item.score===undefined)
   value.result=item.result
   value.draws=rows(item.draws??[],3,card)
@@ -120,6 +177,10 @@ function session(item){
   check(/^[012][–-][012]$/.test(text(item.score,3)))
   value.score=item.score
   if(item.timeout!==undefined)value.timeout=flag(item.timeout)
+  if(item.partial!=null){
+   check(mode===2&&value.timeout)
+   value.partial=replay(item.partial)
+  }
   // A clock can expire before the first keep or during an unfinished game.
   value.games=rows(item.games,mode===2?16:1,game,value.timeout?0:1)
   check(value.games.length<=value.hands.length)

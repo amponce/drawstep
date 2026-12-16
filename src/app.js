@@ -188,7 +188,7 @@ function xpPanel(){
 }
 function header(){
  const nav=[['Practice','Play','practice'],['Learn','Learn','learn'],['Train','Train','target'],['Compete','Compete','trophy'],['History','Analyze','chart']]
- const active=tab==='Tournament'?'Compete':tab
+ const active=tab==='Tournament'?'Compete':tab==='Report'?'History':tab
  const profile=Account.user
  const title=profile?'Player profile · '+profile.name:Account.enabled?'Sign in or create a player profile':'Guest profile'
  const account=btn('profile',profile?thumb(profile.avatar):icon('person',17)+'<span>'+(Account.enabled?'Sign in':'Guest')+'</span>',
@@ -295,7 +295,7 @@ function settings(mode=null){
  (!setup?Effects.settings():'')+'<p class="small">'+(mode===2?'The clock includes sideboarding. At zero, this drill ends and compares completed game wins. No extra turns.':mode===1?'Sequence your cards against scripted pressure. Generic mana, simplified effects and automatic blocks.':setup?'Decide whether to keep seven or redraw. Practice choosing which cards go on the bottom.':'Position, opponent and timer apply to your next session. Coaching and effects update immediately.')+'</p>'+btn('apply',setup?'Start '+(mode===2?'match':mode===1?'playtest':'drill'):'Save settings','btn primary')+(mode===1?btn('direct','Deal and play without a mulligan'):'')+'</div>')
 }
 function help(){
- modal('How to play','<div class="stack"><h3>Guest or signed in</h3><p>Every mode is available to guests. Use the profile button to save XP, completed exercises, accuracy, streaks and your rated record across devices. Store your recovery code somewhere safe. No email is collected. While signed in, custom decks, the latest 120 completed solo sessions, replays and practice notes sync to your account. Use your profile to copy older browser saves. Games in progress and local tournament sheets stay on this device.</p><p>Drawstep is an independent Standard practice tool. The three example decks use fictional cards. Import your own list in <b>My decks</b>.</p><h3>Mulligan drill</h3><p>Choose Exit drill or click the selected mode again to return to the mode chooser. Play hand takes the current hand into a playtest. Inspect a card, keep your hand or shuffle and draw seven again. Once you keep, bottom one card for each mulligan. Review the next three draws and your choices in Analyze. The introductory hand is fixed. New hands are shuffled. For a blind test, start Playtest before you see the next draws.</p><h3>Playtest</h3><p>Play a land each turn and spend generic mana. Click cards for rules and play details. Choose Play card or Play land to commit. Use Attack beside a ready creature to attack. The rest block automatically, strongest first. Both sides attack simultaneously, then the scripted opponent acts. The turn log records attacks and blocks when combat resolves. Scroll up to review earlier actions and select Latest to follow play again. Use Skip now for one opponent move, or turn on Fast-forward for all future moves. Both options preserve the full log. Reduce opposing life to zero.</p><h3>Timed match</h3><p>First to two game wins. Adjust your sideboard between games. The practice clock includes sideboarding and stops play at zero. It omits tournament extra turns.</p><small>Profiles simplify card text, timing, zones and colors. This is a sequencing exercise. It cannot adjudicate official games or verify tournament legality. Guest decks, notes and replays stay in this browser. Drawstep is unofficial and has no affiliation with or endorsement by Wizards of the Coast.</small><h3>Simulated coaches</h3><p>Open Coach panel in Train, on a solo hand or in a replay. Choose your move before revealing the votes. The three coaches are built-in strategy models. They evaluate damage, survival and resources from the information on screen. They have no tournament credentials or access to future draws. No coach help appears in multiplayer.</p><h3>Learn and train</h3><p>Learn the basics with guided decisions or solve a daily tactical puzzle. Analyze saves your first-attempt accuracy and lets you replay solo matches with different moves.</p><h3>Compete</h3><p>Invite a friend to a private room, queue for a ranked duel, or pass one device between players. Tournament night tracks Swiss pairings and results locally. Online play sends your nickname, practice deck choice and moves to the match server. Guest ratings stay with this browser. Sign in to sync your rating and training progress. Ten minutes without a move forfeits the active seat.</p><div class="row wrap"><a href="https://magic.wizards.com/en/formats/standard" target="_blank" rel="noopener">Standard rules</a><a href="https://magic.wizards.com/en/news/announcements/london-mulligan-2019-06-03" target="_blank" rel="noopener">London mulligan</a><a href="https://scryfall.com" target="_blank" rel="noopener">Data via Scryfall</a></div><details><summary>About this file and the artwork</summary><p class="small">The offline lookup uses a December 2026 snapshot of Scryfall Standard search results. Card names, types, mana values and creature stats inform practice profiles. Verify the current format before an event.</p><p class="small">Built-in ImageGen created both original images embedded in this file. The prompts follow.</p><p class="small">'+esc(artPrompts[0])+'</p><p class="small">'+esc(artPrompts[1])+'</p></details></div>')
+ modal('How to play','<div class="stack"><h3>Guest or signed in</h3><p>Every mode is available to guests. Use the profile button to save XP, completed exercises, accuracy, streaks and your rated record across devices. Store your recovery code somewhere safe. No email is collected. While signed in, custom decks, the latest 120 saved sessions, replays and practice notes sync to your account. Use your profile to copy older browser saves. Games in progress and local tournament sheets stay on this device.</p><p>Drawstep is an independent Standard practice tool. The three example decks use fictional cards. Import your own list in <b>My decks</b>.</p><h3>Mulligan drill</h3><p>Choose Exit drill or click the selected mode again to return to the mode chooser. Play hand takes the current hand into a playtest. Inspect a card, keep your hand or shuffle and draw seven again. Once you keep, bottom one card for each mulligan. Review the next three draws and your choices in Analyze. The introductory hand is fixed. New hands are shuffled. For a blind test, start Playtest before you see the next draws.</p><h3>Playtest</h3><p>Play a land each turn and spend generic mana. Click cards for rules and play details. Choose Play card or Play land to commit. Use Attack beside a ready creature to attack. The rest block automatically, strongest first. Both sides attack simultaneously, then the scripted opponent acts. The turn log records attacks and blocks when combat resolves. Scroll up to review earlier actions and select Latest to follow play again. Use Skip now for one opponent move, or turn on Fast-forward for all future moves. Both options preserve the full log. Reduce opposing life to zero.</p><h3>Timed match</h3><p>First to two game wins. Adjust your sideboard between games. The practice clock includes sideboarding and stops play at zero. It omits tournament extra turns.</p><small>Profiles simplify card text, timing, zones and colors. This is a sequencing exercise. It cannot adjudicate official games or verify tournament legality. Guest decks, notes and replays stay in this browser. Drawstep is unofficial and has no affiliation with or endorsement by Wizards of the Coast.</small><h3>Match review</h3><p>Choose Match review after a game or from Analyze. The coaches separate missed opportunities from tradeoffs, show the alternative and link to drills. Duel reviews use only your own hand and the public board. Each pass-and-play seat has a separate review on the result screen.</p><h3>Simulated coaches</h3><p>Open Coach panel in Train, on a solo hand or in a replay. Choose your move before revealing the votes. The three coaches are built-in strategy models. They evaluate damage, survival and resources from the information on screen. They have no tournament credentials or access to future draws. No coach help appears in multiplayer.</p><h3>Learn and train</h3><p>Learn the basics with guided decisions or solve a daily tactical puzzle. Analyze saves your first-attempt accuracy and lets you replay solo matches with different moves.</p><h3>Compete</h3><p>Invite a friend to a private room, queue for a ranked duel, or pass one device between players. Tournament night tracks Swiss pairings and results locally. Online play sends your nickname, practice deck choice and moves to the match server. Guest ratings stay with this browser. Sign in to sync your rating and training progress. Ten minutes without a move forfeits the active seat.</p><div class="row wrap"><a href="https://magic.wizards.com/en/formats/standard" target="_blank" rel="noopener">Standard rules</a><a href="https://magic.wizards.com/en/news/announcements/london-mulligan-2019-06-03" target="_blank" rel="noopener">London mulligan</a><a href="https://scryfall.com" target="_blank" rel="noopener">Data via Scryfall</a></div><details><summary>About this file and the artwork</summary><p class="small">The offline lookup uses a December 2026 snapshot of Scryfall Standard search results. Card names, types, mana values and creature stats inform practice profiles. Verify the current format before an event.</p><p class="small">Built-in ImageGen created both original images embedded in this file. The prompts follow.</p><p class="small">'+esc(artPrompts[0])+'</p><p class="small">'+esc(artPrompts[1])+'</p></details></div>')
 }
 function unit(c,i,ours){
  const waiting=s.race.pending
@@ -432,15 +432,16 @@ function gameResult(){
  }else{s.phase='between';undo=null}
 }
 function finishMatch(){
+ const partial=s.timeout&&s.phase==='battle'?s.race?.replay:null
  s.phase='result'
  s.outcome=s.wins>s.losses?'Win':s.wins<s.losses?'Loss':'Draw'
- record({result:s.outcome,score:s.wins+'–'+s.losses,seconds:Math.min(elapsed(),s.mode===2?s.limit:Infinity),games:s.games,hands:s.hands,timeout:s.timeout})
+ record({result:s.outcome,score:s.wins+'–'+s.losses,seconds:Math.min(elapsed(),s.mode===2?s.limit:Infinity),games:s.games,hands:s.hands,timeout:s.timeout,partial})
 }
 const verb=v=>({win:'won',loss:'lost',draw:'drawn'})[v]
 function result(){
  const g=s.games.at(-1)
  return '<section class="shell review"><div class="box stack"><div class="between"><span class="eyebrow">'+modes[s.mode]+' vs '+s.opp+'</span>'+timer()+'</div><h2>'+(s.done?(s.timeout?'Time up · ':'')+s.outcome+' · '+s.wins+'–'+s.losses:'Game '+s.round+' '+verb(g.result)+' · '+s.wins+'–'+s.losses)+'</h2><p>'+esc(s.deck.name)+'</p>'+combatRecap(s.race?.lastCombat)+'<div>'+s.games.map((g,i)=>btn('log:'+i,'Game '+(i+1)+' · '+verb(g.result)+'<small class="push">Turn '+g.turn+' · Life '+g.life+' / '+g.enemyLife+'</small>'+icon('right',15),'item')).join('')+'</div>'+
- (s.done?'<div class="actions">'+(historyRows[recordIndex()]?btn('detail:'+recordIndex(),'Review decisions')+(g?.replay?btn('replay-focus:'+recordIndex()+':'+(s.games.length-1),icon('play',15)+'Explore replay'):''):'')+btn('restart','Play again','btn primary')+'</div>':'<p>Adjust your deck for the next game. The match clock is still running.</p>'+btn('sideboard','Sideboard '+icon('arrow'),'btn primary'))+'</div></section>'+(s.done?modeChooser():'')
+ (s.done?'<div class="actions">'+MatchReport.button(recordIndex(),'btn primary')+(historyRows[recordIndex()]?btn('detail:'+recordIndex(),'Review decisions')+(g?.replay?btn('replay-focus:'+recordIndex()+':'+(s.games.length-1),icon('play',15)+'Explore replay'):''):'')+btn('restart','Play again','btn primary')+'</div>':'<p>Adjust your deck for the next game. The match clock is still running.</p>'+btn('sideboard','Sideboard '+icon('arrow'),'btn primary'))+'</div></section>'+(s.done?modeChooser():'')
 }
 function move(from,i){
  const to=from==='main'?'side':'main',c=s.deck[from][i],target=s.deck[to].find(row=>row.name===c.name)
@@ -469,7 +470,7 @@ function detail(i){
  if(!r)return
  noteSource=r
  const variants=(r._variants||[]).map(note=>'<details><summary>Other saved note version</summary><p class="note">'+esc(note)+'</p></details>').join('')
- modal(modes[r.mode]+' · '+r.result,'<div class="stack"><p>'+esc(r.deck)+(r.mode?' vs '+r.opp:'')+' · '+clock(r.seconds)+(r.timeout?' · Time expired':'')+'</p>'+
+ modal((r.mode===3?'Duel':modes[r.mode])+' · '+r.result,'<div class="stack">'+MatchReport.button(i)+'<p>'+esc(r.deck)+(r.mode?' vs '+esc(r.opp):'')+' · '+clock(r.seconds)+(r.timeout?' · Time expired':'')+'</p>'+
  r.hands.map((h,j)=>'<h3>'+(r.mode?'Game '+(j+1)+' · ':'')+(h.onPlay?'On the play':'On the draw')+'</h3>'+(h.demo?'<small>Introductory example</small>':'')+h.trace.map((a,k)=>'<p><b>Mulligan '+(k+1)+'</b> · '+names(a.cards||a)+(a.verdict?' · '+esc(a.verdict):'')+'</p>').join('')+'<div><b>Kept '+h.cards.length+'</b> · '+names(h.cards)+'</div>'+(h.bottoms.length?'<p>Bottomed · '+names(h.bottoms)+'</p>':'')+'<span class="gold">'+esc(h.verdict)+'</span>'+(r.games?.[j]?'<details><summary>Game '+verb(r.games[j].result)+' · Turn '+r.games[j].turn+'</summary><p>'+esc(r.games[j].boarded.join(' · '))+'</p>'+logHTML(r.games[j].log)+'</details>':'')).join('')+
  (r.draws?'<p>Next draws · '+names(r.draws)+'</p>':'')+'<label>Practice notes<textarea id="notes" maxlength="3000" rows="3" placeholder="What would you change next time?">'+esc(r.note||'')+'</textarea></label>'+variants+btn('saveNote:'+i,'Save notes','btn primary')+'</div>')
 }
@@ -537,7 +538,7 @@ function render(top=false){
  const feed=$('turnFeed')
  const previous=feed&&!atLatest(feed)?feed.scrollTop:null
  header()
- const pages={'My decks':decksView,Learn:()=>Academy.render(tab),Train:()=>Academy.render(tab),History:Replay.render,Compete:Arena.render,Tournament:Tournament.render}
+ const pages={Report:MatchReport.screen,'My decks':decksView,Learn:()=>Academy.render(tab),Train:()=>Academy.render(tab),History:Replay.render,Compete:Arena.render,Tournament:Tournament.render}
  const play={lobby,opening,bottom:opening,battle,review,between:result,result,side:sideboard}
  $('app').innerHTML=(pages[tab]||play[s.phase])()
  followLog(previous)
@@ -566,6 +567,7 @@ document.addEventListener('click',e=>{
  if(!el||el.disabled)return
  const [a,v,w]=el.dataset.a.split(':'),i=Number(v),b=s.race
  if(a.startsWith('council-'))return Coaches.action(a,v)
+ if(a.startsWith('report-')){if(panel.open)close();return MatchReport.handle(a,v)}
  if(a.startsWith('profile-'))return ProfileUI.action(a,v,w)
  if(Account.restoring&&['academy-grade','arena-host','arena-join','arena-rank','profile','keep','play-hand','saveNote','saveDeck','import','edit','new','select','mode','continue','detail'].includes(a)){
   toast('Restoring your profile. Try again in a moment.')
@@ -582,7 +584,7 @@ document.addEventListener('click',e=>{
  case 'combat-info':case 'combat-watch':combatReview(a==='combat-watch');break
  case 'tournament':tab='Tournament';render(true);break
  case 'tab':
-  if(v==='History'){tab=v;return Replay.action('replay-back')}
+  if(v==='History'){MatchReport.reset();tab=v;return Replay.action('replay-back')}
   tab=v;render(true);break
  case 'close':close();break
  case 'confirm':close();confirmation();break
@@ -678,6 +680,13 @@ document.addEventListener('click',e=>{
  }
  }
 })
+function openLesson(){
+ const lesson={'#cast':2,'#haste':3}[location.hash]
+ if(lesson!==undefined){
+  tab='Learn'
+  Academy.action('academy-open','Learn',String(lesson))
+ }
+}
 function openReview(){
  if(!location.hash.startsWith('#review='))return
  try{
@@ -686,11 +695,13 @@ function openReview(){
  }catch{toast('Unable to open that replay link.')}
 }
 window.addEventListener('hashchange',()=>{
- if(location.hash.startsWith('#review=')){openReview();render(true)}
+ if(location.hash==='#cast'||location.hash==='#haste')openLesson()
+ else if(location.hash.startsWith('#review=')){openReview();render(true)}
  else if(sections[location.hash]){tab=sections[location.hash];render(true);if(location.hash==='#coaches')Coaches.action('council-demo')}
 })
 openReview()
 Online.init()
 Account.init()
 render()
+openLesson()
 if(location.hash==='#coaches')Coaches.action('council-demo')

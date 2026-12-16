@@ -87,6 +87,8 @@ const Library=(()=>{
   cursor=0;remote.clear();outbox.clear()
   undo=edit=editSource=noteSource=null
   Replay.reset()
+  MatchReport.reset()
+  if(tab==='Report')tab='History'
   selection=get(scoped('selected'),0)
   if(id){scan();present()}
   else{

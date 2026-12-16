@@ -11,7 +11,7 @@ All game modes support guest play. To take progress to another device, choose **
 - The signup checkbox moves this browser's guest exercise record and any available guest rating into the new profile. Leave it unchecked for a fresh start. Signing into an existing account defaults to leaving guest progress alone. **Import guest progress** merges lessons and puzzles later without changing the account rating.
 - Open your portrait to edit the public display name and avatar, review your streak, sync now, change your password, sign out or delete the account. Opponents see the display name. The avatar is for your profile.
 - XP is calculated once per solved exercise. Progress combines distinct completions, dated streaks and earliest recorded attempts. Older, untimed first answers are retained. Signed-in devices sync after grading, on reconnect, on focus and periodically while the page is visible. Allow the sync to finish before changing devices. The offline HTML copy supports guest play only.
-- While signed in, your custom decks, sideboards, card profiles, and latest 120 completed solo sessions sync automatically, including recorded replays and practice notes. **My decks** and **Analyze** show the sync status. Select **Sync now** in your profile to refresh immediately. Games in progress, pass-and-play games, tournament sheets and device preferences remain local.
+- While signed in, your custom decks, sideboards, card profiles, and latest 120 saved sessions sync automatically, including recorded replays and practice notes. **My decks** and **Analyze** show the sync status. Select **Sync now** in your profile to refresh immediately. Games in progress, pass-and-play games, tournament sheets and device preferences remain local.
 - Earlier versions kept a single library in each browser. Only copy those saves if they belong to you. Choose **Copy browser saves** in your profile or check the separate copy option at sign-in. This includes private notes. The original guest copies stay in the browser, visible to other people who use guest mode on that device.
 - If you edit the same deck offline on two devices, a conflicting revision is kept as a second deck. Open **Other saved note version** on a session to read conflicting notes. Check that sync is complete before clearing browser data. Pending edits stay in browser storage under the current account until confirmed.
 - A synced library holds up to 4 MiB, with up to 256 KiB per item, 250 main cards per deck, 400 recorded actions per game and 3,000 characters per note. If a save exceeds a limit, the affected item stays on the device and the sync status explains why.
@@ -23,6 +23,18 @@ All game modes support guest play. To take progress to another device, choose **
 - **Compete** has private links, a rated queue and pass-and-play. Both players choose from three practice decks, start with three lands and four spells, and alternate turns. Select attackers and assign blockers manually. Played lands and the last resolved spell stay visible. The attack paths show intended targets. Select Last combat for a breakdown, or Replay to watch the last exchange without repeating the move. In Tournament night, enter 4–16 local players and report match results to generate Swiss pairings and standings.
 - **Analyze** has a sample replay plus recorded solo games. Rewind to a decision and choose **Try another line** to compare outcomes with the same draws. **Share this step** makes a link containing the full solo game and an optional comment. Anyone with that link can see the deck, opening hand and draw order. Private session notes are excluded.
 - **Settings** controls the level of playtest coaching, animation, sound effects and battlefield palettes. Additional palettes unlock after one, three and five completed solo sessions. Sound is initially off. Living landscape and Animated card art can be turned off independently. Device preferences for reduced motion take priority.
+
+## Match review
+
+Choose **Match review** after a game or in [Analyze](https://drawstep-umber.vercel.app/#analyze). **Sample review** works without any history. Select a flagged turn in the timeline to inspect the decision. The report ranks concrete mistakes separately from tradeoffs, explains the alternative and recommends practice based on impact and repetition.
+
+- Solo reviews cover resolved turns in every recorded game, including earlier games of a timed match. **Try this line** branches from the action in question. Alternative outcomes are measured over a single turn, not added together. The coaches compare opening choices with fresh redraws and flag a drop in early defense after sideboarding against Aggro. Older recordings may lack some of this information.
+- New private and rated games capture each seat’s hand and public board only at that seat’s decisions. The server sends each seat only its own review after the game ends. Open the result to review it or return to Analyze later. Local pass-and-play offers separate seat reviews on the shared result screen. Duels that started before recording was added cannot be reconstructed.
+- The coaches use bounded searches and simplified rules. A clean report does not rule out a stronger line. A recommendation is a practice exercise, not an estimate of your tournament win rate.
+
+## Reading cards
+
+Open [Cast a creature](https://drawstep-umber.vercel.app/#cast) to compare mana cost, power and toughness. Select a card or Details to inspect it, then Choose to submit it as an answer. The [haste lesson](https://drawstep-umber.vercel.app/#haste) highlights temporary haste with a clock. Switch between This turn and After cleanup to see the ability expire.
 
 ## Simulated coaches
 
@@ -54,6 +66,7 @@ python3 tests/test_v2.py
 python3 tests/test_living_art.py
 python3 tests/test_modes.py
 python3 tests/test_coaches.py
+python3 tests/test_match_review.py
 python3 tests/test_accounts.py
 python3 tests/test_combat_fx.py
 python3 tests/test_multiplayer.py

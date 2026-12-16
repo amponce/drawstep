@@ -65,6 +65,7 @@ const Online=(()=>{
    revision=data.revision||''
    client.state=data.state
    client.profile=data.profile
+   if(data.state?.status==='done'&&data.state.view?.review)MatchReport.archive(data.state)
    if(member)Account.statsFromDuel(data.profile)
    else{
     save('duel-profile',client.profile)

@@ -196,7 +196,8 @@ const Arena = (() => {
     const delta=m.delta==null?'':(m.delta>=0?'+':'')+m.delta+' rating'
     return '<section class="duels shell duel-centered"><div class="box stack"><div class="duel-sigil">'+icon('trophy',34)+'</div><span class="eyebrow">'+
       (m.local?'Pass & play':m.ranked?'Ranked':'Friendly')+' · Turn '+v.turn+'</span><h2>'+heading+'</h2><div class="duel-scores">'+results+'</div>'+
-      (m.ranked?'<b class="gold">'+esc(delta)+'</b>':'')+combatRecap(v.lastCombat)+actionBtn('log','Review turn log')+actionBtn('leave','Back to lobby','btn primary',Online.busy)+'</div></section>'
+      (m.ranked?'<b class="gold">'+esc(delta)+'</b>':'')+combatRecap(v.lastCombat)+
+      (v.review?(m.local?m.players.map((person,i)=>btn('report-duel:'+i,'Review '+esc(person.name)+'’s game','btn')).join(''):btn('report-duel',icon('chart',16)+'Match review','btn')):'<small>Decision recording was unavailable for this duel.</small>')+actionBtn('log','Review turn log')+actionBtn('leave','Back to lobby','btn primary',Online.busy)+'</div></section>'
   }
   function page(){
     init()
@@ -295,5 +296,6 @@ const Arena = (() => {
   function localCombat(){
     return tab==='Compete'&&!online()&&!parked&&covered?local?.game?.lastCombat:null
   }
-  return {render:page,action,identity,motionState,plan,localCombat}
+  return {render:page,action,identity,motionState,plan,localCombat,
+    completed:seat=>local?.game.phase==='done'?Duel.view(local.game,seat):null}
 })()

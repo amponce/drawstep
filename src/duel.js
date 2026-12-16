@@ -42,6 +42,35 @@
     if (s.log.length > 120) s.log.shift()
   }
 
+  // Decision snapshots use stable indices into the version-one practice lists.
+  // Store only the acting seat's hand, the public boards and the accepted move.
+  function recordDecision(before, seat, action, after){
+    if(!before.reviews)return
+    const cardId=(p,c)=>samples[p.deck].main.findIndex(row=>row.name===c.name)
+    const players=before.players.map(p=>({
+      life:p.life,lands:p.lands,mana:p.mana,landPlayed:p.landPlayed,
+      board:p.board.map(c=>cardId(p,c)*4+(c.ready?1:0)+(c.tapped?2:0))
+    }))
+    const hand=before.players[seat].hand.map(c=>cardId(before.players[seat],c))
+    after.reviews[seat].frames.push({
+      turn:before.turn,active:before.active,players,hand,
+      attackers:before.attackers.slice(),action:copy(action)
+    })
+    if(after.phase==='done')after.finishedAt=Date.now()
+  }
+  function decisions(review){
+    const {seat,decks}=review
+    return review.frames.map(f=>{
+      const players=f.players.map((p,i)=>{
+        const profile=n=>({...samples[decks[i]].main[n],qty:1})
+        const board=p.board.map(n=>({...profile(n>>2),ready:!!(n&1),tapped:!!(n&2)}))
+        return {...p,board,...(i===seat?{hand:f.hand.map(profile)}:{})}
+      })
+      const view={turn:f.turn,active:f.active,actor:seat,phase:f.active===seat?'main':'block',players,attackers:f.attackers.slice()}
+      return {seat,action:copy(f.action),view}
+    })
+  }
+
   function start({decks=[0,1],first=root.crypto.getRandomValues(new Uint8Array(1))[0] % 2}={}) {
     check(seatOK(first), 'Invalid starting seat.')
     check(Array.isArray(decks) && decks.length === 2, 'Choose two practice decks.')
@@ -50,6 +79,9 @@
       turn:1, phase:'main', active:first, actor:first, winner:null, version:0,
       log:[], attackers:[], blocks:[]
     }
+    s.startedAt=Date.now()
+    s.reviews=[0,1].map(seat=>({version:1,seat,decks:decks.slice(),frames:[],
+      key:Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}))
     log(s,first,'Goes first')
     return s
   }
@@ -62,6 +94,9 @@
     }))
     return copy({
       turn:s.turn, phase:s.phase, active:s.active, actor:s.actor, winner:s.winner,
+      ...(s.phase==='done'&&seatOK(seat)&&s.reviews?{
+        review:s.reviews[seat],startedAt:s.startedAt,finishedAt:s.finishedAt
+      }:{}),
       version:s.version, lastCombat:s.lastCombat, log:s.log, attackers:s.attackers, blocks:s.blocks, players
     })
   }
@@ -255,11 +290,12 @@
         resolve(s,action.blocks)
       else throw new Error('Invalid action for this phase.')
     }
+    recordDecision(state,seat,action,s)
     s.version++
     return s
   }
 
-  const Duel = {start,act,view,canPlay,preview,plan}
+  const Duel = {start,act,view,canPlay,preview,plan,decisions}
   if (node) module.exports = Duel
   else root.Duel = Duel
 })(globalThis)

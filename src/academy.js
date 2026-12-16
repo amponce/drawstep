@@ -21,19 +21,20 @@ const Academy = (() => {
       why:'Play Forest, then tap it for green mana. The other two cards both need mana. Drawstep simplifies color requirements during playtests.'
     },
     {
-      title:'Cast a creature', skill:mana,
-      setup:'You have two mana and want the strongest creature you can afford. In these exercises, each land pays for one mana of any color.',
+      title:'Cast a creature', skill:mana, available:2,
+      setup:'You have 2 mana. The number in the top-right circle is the cost. The two numbers at the bottom are power and toughness. This exercise uses generic mana, so any color works.',
       task:'Choose the highest power you can put on the battlefield now.',
       cards:['Emberclaw','Briar Scout','Ashwing'], keys:['1'],
       hint:'Eliminate anything costing more than two, then compare power.',
-      why:'Emberclaw gives you 3 power for two mana. Briar Scout has only 1 power. Ashwing costs four mana.'
+      why:'Ashwing is a 5/4 but costs 4 mana. You only have 2. Of the creatures you can cast, Emberclaw has 3 power and Briar Scout has 1.'
     },
     {
       title:'Know when to attack', skill:timing,
       setup:'A creature normally needs to be under your control since your turn began to attack. This restriction is called summoning sickness. Haste lets a creature attack sooner.',
       task:'Both creatures just entered on turn one. Which can attack?',
-      cards:['Sparkfox','Briar Scout'], notes:['No abilities','Haste for this turn'], keys:['2'],
-      hint:'Look for a temporary ability under one of these cards.',
+      cards:['Sparkfox','Briar Scout'], notes:['No abilities','Haste this turn'], keys:['2'],
+      temporary:{1:{name:'Haste',duration:'This turn',effect:'Briar Scout can attack immediately, even though it just entered.',expires:'The granted haste ends during cleanup this turn. If you still control Briar Scout when your next turn begins, it can attack normally on that turn.'}},
+      hint:'The clock marks a temporary effect. Inspect the card to check its duration.',
       why:'Briar Scout has haste in this exercise. Sparkfox must wait until your next turn to attack, but can block on the opponent’s turn.'
     },
     {
@@ -261,6 +262,12 @@ const Academy = (() => {
       render(true)
       return
     }
+    if(a==='academy-effect'&&q.temporary){
+      const j=Number(panel.querySelector('.ac-duration')?.dataset.index)
+      if(q.temporary[j])inspectLesson(q,j,w==='after')
+      return
+    }
+    if(a==='academy-details'&&q.cards?.[i-1])return inspectLesson(q,i-1)
     if(a==='academy-retry') sessions[v]=selection(s.i)
     else if(s.result)return
     else if(a==='academy-pick'&&Number.isInteger(i)&&i>=1&&i<=(q.cards||q.choices).length){
@@ -280,6 +287,27 @@ const Academy = (() => {
     if(s.result||a==='academy-retry')document.querySelector(focus)?.scrollIntoView({block:'nearest'})
   }
   const imageOf = q => q.cards ? Decks.profile(q.cards[0]).art : q.art
+  function illustrated(c,temp){
+    return '<span class="ac-illustration'+(temp?' enchanted':'')+'">'+card(c,3)+
+      (temp?'<span class="ac-clock">'+icon('clock',14)+'<span>'+esc(temp.name)+'<small>'+esc(temp.duration)+'</small></span></span>':'')+'</span>'
+  }
+  function inspectLesson(q,j,after=false){
+    const c=Decks.profile(q.cards[j]),temp=q.temporary?.[j]
+    const stats=c.kind==='threat'?'<div class="stats">'+stat(c.cost,'Mana cost')+stat(c.power,'Power')+stat(c.toughness,'Toughness')+'</div>':''
+    const cost=c.kind==='land'?'Playing a land costs no mana.':c.name+' costs '+c.cost+' mana.'
+    const explanation=c.kind==='threat'?' The '+c.power+'/'+c.toughness+' means it normally deals '+c.power+' damage in combat. Taking '+c.toughness+' damage in one turn is lethal to it.':' '+effects[c.kind]
+    const can=q.available==null?'':c.cost>q.available?'You are '+(c.cost-q.available)+' mana short.':'You can cast it with '+q.available+' mana and have '+(q.available-c.cost)+' left.'
+    const phase=(key,label,on)=>btn('academy-effect:Learn:'+key,label,'','aria-pressed="'+on+'"')
+    const duration=temp?'<div class="ac-duration" data-index="'+j+'"><div>'+
+      phase('now','This turn',!after)+phase('after','After cleanup',after)+'</div>'+
+      '<section aria-live="polite"><b>'+icon('clock',16)+' '+esc(temp.name)+(after?' expired':' · Until end of turn')+'</b><p>'+esc(after?temp.expires:temp.effect+' This effect ends during cleanup.')+'</p></section></div>':''
+    const note=q.notes?.[j]
+    modal('Card details','<div class="card-details"><div class="detail-art">'+illustrated(c,after?null:temp)+'</div><div class="stack"><h3>'+esc(c.name)+'</h3>'+stats+
+      '<p>'+esc(cost+explanation)+'</p>'+(can?'<div class="rule-box"><b>'+can+'</b></div>':'')+duration+
+      (!temp&&note?'<p>In this exercise · '+esc(note)+'</p>':'')+
+      (q.skill===mana?'<small>In Magic, a number is generic mana. A colored symbol needs that color. For example, {2}{G} needs one green plus two more mana of any type. Drawstep simplifies most costs to a single number.</small>':'')+
+      btn('close','Back to question','btn primary')+'</div></div>',true)
+  }
   function choices(q,s,tab){
     const style=q.cards?'ac-cards':'ac-lines'
     const items=(q.cards||q.choices).map((name,i)=>{
@@ -290,9 +318,14 @@ const Academy = (() => {
       const attr='aria-pressed="'+!!order+'" '+(s.result?'disabled':'')
       if(q.cards){
         const c=Decks.profile(name)
-        return btn(act,card(c,3)+(q.notes?'<span class="ac-note">'+esc(q.notes[i])+'</span>':'')+
-          (order?'<span class="ac-order">'+mark+'</span>':''),'ac-pick'+selected,
-          attr+' aria-label="'+esc(name+', '+describe(c)+(q.notes?', '+q.notes[i]:'')+(order?', choice '+order:''))+'"')
+        const cost=c.kind==='land'?'Land · Free':c.cost+' mana'
+        const detail=btn('academy-details:'+tab+':'+(i+1),illustrated(c,q.temporary?.[i])+
+          (order?'<span class="ac-order">'+mark+'</span>':'')+
+          '<span class="ac-cost">'+cost+'</span>'+(q.notes?'<span class="ac-note">'+esc(q.temporary?.[i]?'Temporary':q.notes[i])+'</span>':'')+
+          '<span class="ac-inspect">'+icon('eye',14)+' Details</span>','ac-pick'+selected,
+          'aria-label="Inspect '+esc(name+', '+describe(c)+(q.notes?', '+q.notes[i]:''))+'"')
+        return '<div class="ac-option">'+detail+btn(act,order?'Selected'+(q.keys[0].length>1&&!q.unordered?' '+order:''):'Choose','ac-select'+selected,
+          attr+' aria-label="Choose '+esc(name)+'"')+'</div>'
       }
       return btn(act,'<span class="ac-letter">'+(mark||String.fromCharCode(65+i))+'</span>'+esc(name),'ac-line'+selected,attr)
     }).join('')
@@ -324,12 +357,15 @@ const Academy = (() => {
         'ac-chapter'+(done?' ac-complete':''),i===s.i?'aria-current="step"':'')
     }).join('')
     const today=learn?'Lesson '+(s.i+1):(s.i===daily()?'Daily puzzle':'Puzzle '+(s.i+1))+' · '+q.level
-    return '<section class="ac-shell"><div class="ac-head"><h1>'+(learn?'Learn the game':'Tactical puzzles')+'</h1>'+
+    return '<section class="ac-shell">'+MatchReport.returnLink()+'<div class="ac-head"><h1>'+(learn?'Learn the game':'Tactical puzzles')+'</h1>'+
       (learn?'':Coaches.previewButton('demo'))+
       '<div class="ac-stats" title="Earn XP once per exercise. Solve an exercise each day to continue your streak.">'+icon('trophy',18)+st.xp+' XP <i></i>'+icon('sun',18)+st.streak+' day streak</div></div>'+
       '<div class="ac-layout"><section class="ac-focus"><div class="ac-label"><span class="eyebrow">'+today+' · '+q.skill+'</span>'+
       (progress().done[key(q)]?'<small class="gold">'+icon('check',14)+' Solved</small>':'<small>+'+worth(q)+' XP</small>')+'</div>'+
-      '<h2>'+esc(q.title)+'</h2><p>'+esc(q.setup)+'</p><h3 id="academy-task" tabindex="-1">'+esc(q.task)+'</h3>'+choices(q,s,t)+response(q,s,t)+'</section>'+
+      '<h2>'+esc(q.title)+'</h2><p>'+esc(q.setup)+'</p>'+
+      (q.temporary?'<div class="ac-key">'+icon('clock',16)+' The clock marks a temporary effect. Tap the card to see when it ends.</div>':
+       q.available?'<div class="ac-key"><b>'+q.available+' mana available</b> <i></i><i></i></div>':'')+
+      '<h3 id="academy-task" tabindex="-1">'+esc(q.task)+'</h3>'+choices(q,s,t)+response(q,s,t)+'</section>'+
       '<aside class="ac-path"><div class="between"><h3>'+(learn?'Your lessons':'Puzzle library')+'</h3><small>'+count+' / '+list.length+'</small></div>'+
       '<progress value="'+count+'" max="'+list.length+'" aria-label="Exercises solved"></progress>'+
       (learn?'':'<div class="ac-shortcuts">'+btn('academy-open:Train:'+daily(),icon('sun',15)+'Daily','')+btn('academy-recommend',icon('chart',14)+'Suggested','','title="'+esc(st.recommended)+'"')+'</div>')+
@@ -339,7 +375,12 @@ const Academy = (() => {
   }
   function restore(value,reset){
     cache=Progress.normalize(value,day())
-    if(reset){delete sessions.Learn;delete sessions.Train}
+    if(reset){
+      const selected=sessions.Learn?.i
+      delete sessions.Learn
+      delete sessions.Train
+      if(selected!==undefined&&tab==='Learn')sessions.Learn=selection(selected)
+    }
   }
   const api={render:view,action,stats,restore,day,tracks}
   if(typeof module!=='undefined'&&module.exports)module.exports={...api,tracks,score,summary,day}

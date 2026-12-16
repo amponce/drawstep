@@ -10,7 +10,7 @@ const ProfileUI=(()=>{
  const back=()=>button('home','Back to profile','player-secondary')
  const form=(operation,content)=>'<form method="post" id="playerForm" data-op="'+operation+'">'+content+'</form>'
  const banner=(image,top,title,detail)=>'<div class="player-horizon">'+thumb(image)+'<div><div class="eyebrow">'+esc(top)+'</div><h3>'+esc(title)+'</h3><small>'+esc(detail)+'</small></div></div>'
- const localInfo='<small>Sign in to sync decks, completed solo sessions, replays and notes. Games in progress and local events stay on this device.</small>'
+ const localInfo='<small>Sign in to sync decks, solo replays, duel reviews and notes. Games in progress and local events stay on this device.</small>'
  const libraryLabel=()=>{
   const {decks,sessions}=Library.importAvailable()
   return decks+' deck'+(decks===1?'':'s')+' and '+sessions+' session'+(sessions===1?'':'s')
@@ -90,7 +90,7 @@ const ProfileUI=(()=>{
    '<small>'+st.lessons+' / '+st.lessonTotal+' lessons · '+st.solved+' / '+st.puzzleTotal+' puzzles</small>'+
    (accuracy?'<small>First attempt accuracy</small>'+accuracy:'<p>Complete a lesson or puzzle to see your skill breakdown.</p>')+'</div>'+
    '<div class="player-sync"><small id="profileStatus">'+esc(Account.status)+'</small>'+button('sync',icon('refresh',15)+'Sync now','btn')+'</div>'+
-   '<div class="player-library"><span class="eyebrow">Synced library</span><b id="libraryCount">'+Library.counts()+'</b><small>Includes replays and notes from your latest 120 solo sessions.</small>'+
+   '<div class="player-library"><span class="eyebrow">Synced library</span><b id="libraryCount">'+Library.counts()+'</b><small>Includes replays and notes from your latest 120 saved sessions.</small>'+
    (Library.importAvailable().total?button('library','Copy browser saves'):'')+'</div>'+
    button('merge','Import guest progress')+accountFields(),notice)
  }

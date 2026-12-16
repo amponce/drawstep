@@ -42,6 +42,7 @@ function library(db){
   const prior=old&&JSON.parse(old.content)
   // Session contents are immutable after completion. Only the note can change.
   if(old&&kind==='session'){
+   if(value.mode===3&&!base)return // Reconnecting to a completed duel must never clear a saved note.
    if((value.note||'')===(prior.note||''))return
    if(stale&&prior.note&&!variants.includes(prior.note)){
     check(variants.length<12,'Too many conflicting notes. Review this session on the other device.')
