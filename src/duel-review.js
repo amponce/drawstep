@@ -34,7 +34,9 @@
    for(let j=0;j<r;j++)steps.push('Use '+removal[j].name+' on '+opposing[j].name)
    for(const c of burn.slice(0,n))steps.push('Play '+c.name)
    if(combat)steps.push(attackText(army))
-   best={cost,steps:steps.join(' → '),damage:3*n+(combat?damage:0),combat}
+   const cards=[...(cost>p.mana?[land]:[]),...removal.slice(0,r),...burn.slice(0,n)]
+   const plan={plays:cards.map(c=>p.hand.indexOf(c)),attackers:combat?army.map(c=>p.board.indexOf(c)):[]}
+   best={cost,steps:steps.join(' → '),damage:3*n+(combat?damage:0),combat,plan}
   }
   return best
  }
@@ -57,7 +59,7 @@
     if(rival.life<=0||lethal(next,rival))return
    }
    const risk=playing&&selected.kind==='draw'||!playing&&total(sent)>=enemy.life
-   return {coach:'pressure',topic:'lethal',severity:risk?'tradeoff':'mistake',priority:risk?80:100,
+   return {coach:'pressure',topic:'lethal',plan:win.plan,severity:risk?'tradeoff':'mistake',priority:risk?80:100,
     title:risk?'A forced win was available':'Missed a winning line',actual,alternative:win.steps+'.',
     why:win.combat?'Even if every untapped blocker stops your biggest attackers, the remaining damage is enough.':
       'Direct damage resolves immediately. Creatures cannot block it.',
@@ -77,6 +79,7 @@
      const safer=minimum(enemy.board,[...blockers,...keep])
      if(safer>=p.life)continue
      return {coach:'defense',topic:'survival',severity:'tradeoff',priority:76,
+      plan:{attackers:action.attackers.filter(i=>!keep.includes(p.board[i])),counter:true},
       title:'Leaving a lethal return attack',actual,alternative:'Hold back '+names(keep)+' to block.',
       why:'They can take all '+total(sent)+' damage and survive. Their creatures untap on their turn, while yours stay tapped if they attack.',
       impact:'If they attack with the same board, your best blocks reduce the damage from '+incoming+' to '+safer+'. New plays could change this.'}
@@ -87,6 +90,7 @@
   if(land){
    const enabled=p.hand.find(c=>c.kind!=='land'&&c.cost===p.mana+1&&(c.kind!=='removal'||enemy.board.length))
    return {coach:'value',topic:'land',severity:'mistake',priority:66,title:'Missed a land drop',
+    plan:{plays:[p.hand.indexOf(land),...(enabled?[p.hand.indexOf(enabled)]:[])],attackers:action.attackers},
     actual:'Ended the turn with '+land.name+' still in hand.',alternative:'Play '+land.name+
       (enabled?' before '+enabled.name:' before ending your turn')+'.',
     why:'Only one land can be played each turn. Saving it delays your next energy increase.',
@@ -98,14 +102,14 @@
    const without=minimum(enemy.board,p.board.filter(c=>!sent.includes(c)&&!held.includes(c)))
    if(view.turn<100&&without>=p.life)return
    return {coach:'pressure',topic:'combat',severity:'tradeoff',priority:50,
-    title:'Compare a wider attack',actual,alternative:attackText([...sent,...held])+'.',
+    title:'Compare a wider attack',plan:{attackers:[...sent,...held].map(c=>p.board.indexOf(c))},actual,alternative:attackText([...sent,...held])+'.',
     why:'Holding creatures back protects your next block. Attacking taps them and can expose them to trades.',
     impact:'Minimum combat damage rises from '+guaranteed+' to '+(guaranteed+extra)+' against the available blockers.'}
   }
   if(view.turn>=100)return
   const card=p.hand.find((c,i)=>c.kind==='threat'&&Duel.canPlay(view,seat,i))
   if(card)return {coach:'value',topic:'mana',severity:'tradeoff',priority:32,
-   title:'Unused energy',actual:'Passed with '+p.mana+' energy available.',
+   title:'Unused energy',plan:{plays:[p.hand.indexOf(card)],attackers:action.attackers},actual:'Passed with '+p.mana+' energy available.',
    alternative:'Play '+card.name+' for '+card.cost+' before combat.',
    why:'Energy refills next turn. A new creature can block immediately, but holding it avoids exposing it to removal.',
    impact:'One more '+card.power+'/'+card.toughness+' creature available to block.'}
@@ -170,7 +174,7 @@
   return {coach:safe||fatal?'defense':'value',topic:fatal?'survival':'combat',
    severity:safe||fatal?'mistake':'tradeoff',priority:fatal?95:safe?72:44,
    title:fatal?'A block could save you':safe?'A stronger block was available':'Consider trading a blocker for life',
-   actual:describe(action.blocks,true),alternative:describe(choice.pairs,false),
+   plan:{blocks:choice.pairs},actual:describe(action.blocks,true),alternative:describe(choice.pairs,false),
    why:fatal?'Surviving this attack keeps the game alive. Untapped creatures can block even when newly played.':
     safe?'This saves life or improves the trade without losing any additional creatures or sparing any defeated attackers.':
     'You can save life here, but the different trade changes which creatures remain.',

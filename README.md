@@ -16,6 +16,14 @@ All game modes support guest play. To take progress to another device, choose **
 - If you edit the same deck offline on two devices, a conflicting revision is kept as a second deck. Open **Other saved note version** on a session to read conflicting notes. Check that sync is complete before clearing browser data. Pending edits stay in browser storage under the current account until confirmed.
 - A synced library holds up to 4 MiB, with up to 256 KiB per item, 250 main cards per deck, 400 recorded actions per game and 3,000 characters per note. If a save exceeds a limit, the affected item stays on the device and the sync status explains why.
 
+## Visual coaching
+
+[Open the walkthrough](https://drawstep-umber.vercel.app/#walkthrough) for the same turn played two ways. **Your play** shows the recorded choice. **Coach line** highlights the recommended cards and draws the cast, attack and block paths. Use the numbered steps, **Previous**, **Next** or automatic playback. In a recorded duel, hypothetical attacks show a defensive scenario, not a prediction of the opponent’s choices. All visualization is postgame. No branch writes to the original match.
+
+- **Analyze → Match review → Watch coach** opens a supported board decision. **Match momentum** plots life totals, not win probability. Use the slider or arrow keys to inspect individual points. Solo games include the opening and recorded turn outcomes. Duels show only the visible pre-decision samples available for your seat.
+- **Learn → Ability guide** explains the illustrated keyword emblems. Haste and defender are supported in solo drills. Flying, reach and trample have dashed, reference-only emblems and do not change combat. The keyword snapshot uses the same card data as the importer. Conditional and temporary abilities may differ.
+- Mana trails show which lands paid for a cast. Colors follow the art, and spending stays generic. Creature motion, attack and block glows, and illustrated finishers for lethal damage respect animation preferences. Concessions, timeouts and empty draws do not trigger the lethal sequence.
+
 ## What to try
 
 - **Play** starts with a sample hand. Import an Arena or plain text list in My decks, then practice the London mulligan, land drops, sequencing or timed matches. Select the active mode again or use **Exit drill** for the mode chooser. **Play hand** takes your current hand into a playtest. The clock includes sideboarding and ends at zero without extra turns.
@@ -67,6 +75,7 @@ python3 tests/test_living_art.py
 python3 tests/test_modes.py
 python3 tests/test_coaches.py
 python3 tests/test_match_review.py
+python3 tests/test_visual_upgrade.py
 python3 tests/test_accounts.py
 python3 tests/test_combat_fx.py
 python3 tests/test_multiplayer.py

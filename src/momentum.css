@@ -1,0 +1,63 @@
+.mr .momentum{--player:#ffd18a;--rival:#91caff;position:relative;background:radial-gradient(ellipse at 85% 130%,#31325270,transparent 70%),#191822f5;padding:20px 25px;overflow:hidden}
+.momentum-heading,.momentum-status,.momentum-foot,.momentum-heading label,.momentum-status span{display:flex;align-items:center;gap:12px}
+.momentum-heading{flex-wrap:wrap}
+.momentum-heading h3{font-size:23px}
+.momentum-heading>span{font-size:11px;color:var(--mute);letter-spacing:1.4px;text-transform:uppercase}
+.momentum-heading label{font-size:13px;color:var(--mute);margin-left:auto;gap:7px}
+.momentum-heading select{width:56px;padding:5px 7px;color:var(--cream);font-size:13px}
+.momentum-status{position:absolute;right:26px;top:21px;flex-wrap:wrap;gap:16px;color:var(--mute);font-size:13px;line-height:27px;font-variant-numeric:tabular-nums}
+.momentum-heading:has(select)+.momentum-status{top:24px;right:151px}
+.momentum-status strong{font-weight:500;color:var(--cream)}
+.momentum .player{color:var(--player)}
+.momentum .rival{color:var(--rival)}
+.momentum-status span{gap:6px}
+.momentum-status span:before{content:"";width:18px;border-top:2px solid}
+.momentum-status .rival:before{border-top-style:dashed}
+.momentum-status b{font:600 21px var(--book)}
+.momentum-plot{position:relative;height:105px;margin:24px 24px 37px 34px}
+.momentum-rule{position:absolute;left:0;width:100%;border-top:1px solid #ffffff1a}
+.momentum-rule span,.momentum-label{position:absolute;font-size:11px;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.momentum-rule span{right:calc(100% + 12px);top:-9px}
+.momentum-label{bottom:-26px;transform:translateX(-50%)}
+.momentum-plot svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible;animation:momentum-draw .76s cubic-bezier(.18,.63,.32,1)}
+@keyframes momentum-draw{from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px)}}
+.momentum-line{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.5}
+.momentum-line.rival{stroke-dasharray:6 6}
+.momentum-flag{position:absolute;top:100%;transform:translate(-50%,-50%) rotate(45deg);width:8px;height:8px;border:1px solid #17141f;background:#95cfff}
+.momentum-flag.mistake{background:#ff9e6b}
+.momentum-pin{position:absolute;top:0;bottom:0;border-left:1px solid #e9e3ffc2}
+.momentum-pin i{position:absolute;width:12px;height:12px;border-radius:50%;background:currentColor;border:2px solid #17141f;box-shadow:0 0 11px currentColor;left:-1px;transform:translate(-50%,-50%)}
+.momentum-pin i.rival{width:8px;height:8px;border-width:1px}
+.momentum .momentum-slider{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);appearance:none;background:none;margin:0;padding:0;border:0;cursor:crosshair}
+.momentum-slider::-webkit-slider-thumb{appearance:none;width:1px;height:1px;opacity:0}
+.momentum-slider::-moz-range-thumb{width:1px;height:1px;opacity:0}
+.momentum-slider:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+.momentum-foot{justify-content:space-between;font-size:13px;gap:8px}
+.momentum-foot small{font-size:12px;line-height:1.5}
+.momentum-decision{min-height:32px;display:flex;align-items:center;text-align:right;justify-content:end;flex:none;max-width:44%}
+.momentum-decision span{color:var(--mute)}
+.momentum-decision button{font-size:13px;text-align:right;min-height:32px;color:#a8d8fd}
+.momentum-decision button.mistake{color:#ffb294}
+.momentum-decision button span{color:inherit}
+@media(max-width:870px){
+ .momentum .momentum-status,.momentum-heading:has(select)+.momentum-status{position:static;margin-top:10px;font-size:13px;gap:12px}
+ .momentum-foot{align-items:start;flex-direction:column;gap:0}
+ .momentum-decision{align-self:stretch;justify-content:start;text-align:left;max-width:none}
+ .momentum-decision button{text-align:left}
+}
+@media(max-width:610px){
+ .mr .momentum{padding:16px}
+ .momentum-heading h3{font-size:21px}
+ .momentum-heading>span{font-size:10px;letter-spacing:1px}
+ .momentum-status b{font-size:18px}
+ .momentum .momentum-status,.momentum-heading:has(select)+.momentum-status{font-size:12px;gap:10px}
+ .momentum-status span:before{width:13px}
+ .momentum-plot{height:96px;margin:20px 18px 33px 26px}
+ .momentum-rule span{right:calc(100% + 8px)}
+ .momentum-label{font-size:10px}
+ .momentum-heading:has(select)>span{display:none}
+}
+@media(max-width:520px){.momentum-label:not(:first-of-type,:last-of-type){display:none}}
+@media(prefers-reduced-motion:reduce){.momentum-plot svg{animation:none}}
+body[data-motion="off"] .momentum-plot svg{animation:none}
+.momentum-rule.zero{border-color:#d4c9dd48;border-top-style:dashed}

@@ -246,6 +246,7 @@ const Academy = (() => {
     return sessions[name]
   }
   function action(a,v,w){
+    if(a==='academy-ability')return Auras.guide(v)
     if(a==='academy-recommend'||a==='academy-skill'){
       const target=a==='academy-skill'?puzzles.filter(q=>q.skill===v):[]
       const q=target.find(q=>!progress().done[key(q)])||target[0]||puzzles.find(q=>key(q)===stats().recommended)
@@ -358,7 +359,7 @@ const Academy = (() => {
     }).join('')
     const today=learn?'Lesson '+(s.i+1):(s.i===daily()?'Daily puzzle':'Puzzle '+(s.i+1))+' · '+q.level
     return '<section class="ac-shell">'+MatchReport.returnLink()+'<div class="ac-head"><h1>'+(learn?'Learn the game':'Tactical puzzles')+'</h1>'+
-      (learn?'':Coaches.previewButton('demo'))+
+      (learn?btn('academy-ability:flying',icon('eye',17)+'Ability guide','mentor-link'):Coaches.previewButton('demo'))+
       '<div class="ac-stats" title="Earn XP once per exercise. Solve an exercise each day to continue your streak.">'+icon('trophy',18)+st.xp+' XP <i></i>'+icon('sun',18)+st.streak+' day streak</div></div>'+
       '<div class="ac-layout"><section class="ac-focus"><div class="ac-label"><span class="eyebrow">'+today+' · '+q.skill+'</span>'+
       (progress().done[key(q)]?'<small class="gold">'+icon('check',14)+' Solved</small>':'<small>+'+worth(q)+' XP</small>')+'</div>'+

@@ -147,7 +147,7 @@ const Arena = (() => {
         if(own&&!c.tapped)control=actionBtn('block:'+i,assigned?'Undo':pending===i?'Selected':'Block','unit-action')
         if(!own&&attacking)control=actionBtn('target:'+i,assigned?'Undo':pending===null?'Target':'Block here','unit-action')
       }
-      return '<div class="unit '+(attacking?'attack':'')+((assigned||own&&pending===i)?' duel-paired':'')+'">'+
+      return '<div class="unit '+(attacking?'attack':'')+((assigned||own&&pending===i)?' duel-paired':'')+' '+Auras.unit(c,{attacking,blocking:own&&!!assigned})+'">'+
         actionBtn('unit:'+seat+':'+i,thumb(c.art)+'<span class="left">'+esc(c.name)+' · '+c.power+'/'+c.toughness+'<br><small>'+label+'</small></span>','unit-info')+control+'</div>'
     }).join('')||'<small>No creatures in play</small>'
   }

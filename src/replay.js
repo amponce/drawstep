@@ -138,7 +138,7 @@
         '<span class="push gold">'+esc(r.result)+' '+esc(r.score||'')+'</span>'+icon('right',14),'rp-note')+
         (games.length||review?'<div class="row wrap">'+review+games.join('')+'</div>':'')+'</article>'
     }).join('')
-    return '<section class="shell rp"><div class="between wrap"><h1>Analyze</h1><div class="row wrap">'+btn('report-example',icon('chart',16)+'Sample review','glass')+replayButton('example',icon('play',15)+'Sample replay','glass')+'</div></div>'+
+    return '<section class="shell rp"><div class="between wrap"><h1>Analyze</h1><div class="row wrap">'+btn('report-tour',icon('eye',16)+'Coach walkthrough','btn primary')+btn('report-example',icon('chart',16)+'Sample review','glass')+replayButton('example',icon('play',15)+'Sample replay','glass')+'</div></div>'+
       '<div class="rp-grid"><div class="box rp-focus"><div class="eyebrow">'+(match?'Review suggestion':'Sample decision')+'</div><h2>'+esc(focus)+'</h2><p>'+esc(detail)+'</p>'+
       '<div class="row wrap">'+(match?MatchReport.button(latest,'btn primary'):btn('report-example','Review the match','btn primary'))+(link?replayButton(link,'Explore this turn '+icon('arrow',16),'btn'):'')+'</div></div>'+
       '<div class="box rp-skills"><div class="eyebrow">Training accuracy</div>'+
@@ -202,6 +202,8 @@
     const turns=walk.flatMap((state,i)=>i===0||walk[i-1].turn!==state.turn?
       [replayButton('step:'+i,state.turn,'rp-chip'+(b.turn===state.turn?' current':''))]:[])
     const last=branch?b.log.at(-1).replace(/^T\d+ · /,''):describeMove(walk[pos-1],tape.moves[pos-1])
+    if(!view.analysis)view.analysis=SoloReview.review(tape)
+    const watch=view.analysis.findings.find(f=>f.turn===b.turn)
     const coach=notes.find(n=>n.index===pos)
     const nextNote=notes.find(n=>n.index>pos)||notes[0]
     const advice=coach?.body || (b.result?'Rewind to a decision before the result and try another line.':'Look at the opponent’s next move. What do you gain by holding back a creature?')
@@ -221,7 +223,7 @@
       (b.result?'':'<div class="rp-forecast">Combat · Deal '+p.outgoing+' · Take '+p.incoming+' · Lose '+p.allyLosses+' · Remove '+p.enemyLosses+'</div>')+
       '<div class="between wrap"><b>You · '+b.life+' life</b><span class="gold">'+b.mana+' / '+b.lands+' mana</span></div>'+
       cardRow(b.board,'board',active,b)+'<b>Your hand · '+b.hand.length+'</b>'+cardRow(b.hand,'hand',active,b)+'</div>'+
-      '<aside class="rp-aside">'+(!b.result&&!b.pending?replayButton('panel',icon('target',16)+'Coach panel','btn'):'')+(view.note&&pos===view.sharedAt?'<div class="rule-box"><b>Shared comment</b><p class="note">'+esc(view.note)+'</p></div>':'')+sidebar+actions+(branch?'':replayButton('share','Share this step'))+'</aside></div>'+
+      '<aside class="rp-aside">'+(!b.result&&!b.pending?replayButton('panel',icon('target',16)+'Coach panel','btn'):'')+(view.note&&pos===view.sharedAt?'<div class="rule-box"><b>Shared comment</b><p class="note">'+esc(view.note)+'</p></div>':'')+sidebar+(watch&&!branch?replayButton('walk',icon('eye',16)+'Watch turn '+watch.turn+' with coach'):'')+actions+(branch?'':replayButton('share','Share this step'))+'</aside></div>'+
       '<details><summary>Turn log up to this point</summary>'+logHTML(b.log)+'</details></div></section>'
   }
 
@@ -243,6 +245,11 @@
     testLine(moves)
   }
   function action(a,v,w){
+    if(a==='replay-walk'&&view){
+      const finding=view.analysis.findings.find(f=>f.turn===view.walk[view.pos].turn)
+      if(finding)Walkthrough.open({tape:view.tape},finding)
+      return
+    }
     if(a==='replay-panel'&&view)return Coaches.position(view.branch?.at(-1)||view.walk[view.pos],testLine)
     if(a==='replay-share')return Share.dialog(view.tape,view.pos,view.pos===view.sharedAt?view.note:'')
     if(a==='replay-copy')return Share.copy()

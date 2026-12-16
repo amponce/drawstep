@@ -1,0 +1,3 @@
+/* The silhouettes and eyelids need their own contrast against the luminous
+   scenery. All layers use the existing reduced-motion and card-art settings. */
+.art:is([data-tile="0"],[data-tile="2"],[data-tile="3"],[data-tile="4"],[data-tile="8"],[data-tile="15"]) > canvas.art-fx{mix-blend-mode:normal;opacity:1}

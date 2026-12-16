@@ -20,6 +20,7 @@ const PlayMotion=(()=>{
   pending={card:c,from:center(list('.board .pile .card')[index]),time:performance.now()}
  }
  function before(){
+  ManaFlow.before()
   if(!previous||!visible())return
   oldUnits=[0,1].map(seat=>units(seat).map(el=>center(tile(el))))
  }
@@ -77,6 +78,7 @@ const PlayMotion=(()=>{
   const x=rect?rect.left+rect.width*.57:innerWidth*.5
   const y=rect?rect.top+rect.height*.48:innerHeight*.45
   const stage={x:clamp(x,82,innerWidth-82),y:clamp(y,126,innerHeight-119)}
+  ManaFlow.cast({event,m,delay,stage,brief})
   const source=from||{x:stage.x,y:own?innerHeight-80:Math.max(35,(rect?.top||74)-16)}
   const spell=$node('.last-spell[data-seat="'+seat+'"]')
   const kind=c.kind
@@ -141,17 +143,18 @@ const PlayMotion=(()=>{
    const m=Arena.motionState()
    if(!m?.view)return null
    const v=m.view
-   return {duel:true,key:m.room||'local',seat:m.seat,log:v.log.slice(),version:v.version,
+   return {duel:true,key:m.room||'local',seat:m.seat,turn:v.turn,mana:v.players.map(p=>p.mana),log:v.log.slice(),version:v.version,
     boards:v.players.map(p=>p.board.map(c=>c.name)),lands:v.players.map(p=>p.lands)}
   }
   if(tab!=='Practice'||!s.race)return null
   const r=s.race
-  return {key:r,seat:0,log:r.log.slice(),boards:[r.board.map(c=>c.name),r.enemy.map(c=>c.name)],lands:[r.lands,0]}
+  return {key:r,seat:0,turn:r.turn,mana:[r.mana,0],log:r.log.slice(),boards:[r.board.map(c=>c.name),r.enemy.map(c=>c.name)],lands:[r.lands,0]}
  }
  function after(){
   const m=snapshot()
   if(!visible()||!m||m.key!==previous?.key||m.seat!==previous.seat){
    layer?.replaceChildren()
+   ManaFlow.reset()
    previous=m;pending=null;return
   }
   if(m.duel&&m.version===previous.version)return
@@ -166,11 +169,12 @@ const PlayMotion=(()=>{
    const local=seat===m.seat&&pending?.card.name===name&&performance.now()-pending.time<20000
    const c=local?pending.card:Decks.profile(name)
    const removed=logs[i+1]?.match(/ · Removed (.+)$/)?.[1]
-   plays.push({seat,c,from:local?pending.from:null,removed,position:c.kind==='land'?lands[seat]++:count[seat]})
+   plays.push({seat,c,turn:Number(line.match(/^T(\d+)/)?.[1]),from:local?pending.from:null,removed,position:c.kind==='land'?lands[seat]++:count[seat]})
    if(c.kind==='threat')count[seat]++
    if(local)pending=null
   }
   if(plays.length&&m.duel)Effects.impact('cast')
+  ManaFlow.assign(plays,previous)
   const batch=plays.slice(-5)
   batch.forEach((event,i)=>reveal(event,m,i*745,batch.length>1))
   previous=m

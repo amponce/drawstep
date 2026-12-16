@@ -82,13 +82,16 @@ const Library=(()=>{
    for(const rev of outbox.keys())remove(prefix()+rev)
    remove(scoped('selected'));remove(scoped('current'))
   }
-  if(panel.open&&!panel.querySelector('.player-panel,.mentor-demo'))close()
+  const publicTour=tab==='Report'&&MatchReport.isExample()&&panel.open&&panel.querySelector('#walkthrough')
+  if(!publicTour&&panel.open&&!panel.querySelector('.player-panel,.mentor-demo,.ability-guide'))close()
   owner=id
   cursor=0;remote.clear();outbox.clear()
   undo=edit=editSource=noteSource=null
   Replay.reset()
-  MatchReport.reset()
-  if(tab==='Report')tab='History'
+  if(!publicTour){
+   MatchReport.reset()
+   if(tab==='Report')tab='History'
+  }
   selection=get(scoped('selected'),0)
   if(id){scan();present()}
   else{

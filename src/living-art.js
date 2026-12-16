@@ -205,6 +205,7 @@ window.LivingArt=(()=>{
   ctx.globalCompositeOperation='lighter'
   ctx.lineCap='round'
   painted(ctx,k,t+canvas.phase)
+  Familiars.paint(ctx,k,t+canvas.phase)
  }
  const observer=new IntersectionObserver(entries=>{
   for(const entry of entries)entry.target.inView=entry.isIntersecting
@@ -247,7 +248,7 @@ window.LivingArt=(()=>{
   targets=[]
   if(document.body.dataset.motion!=='on')return
   const parent=document.querySelector('dialog[open]')||document
-  const nodes=parent.querySelectorAll('.scene,.card > .art,.arena-picture > .art,.ac-feature > .art,.mode-art > .art')
+  const nodes=parent.querySelectorAll('.scene,.card > .art,.arena-picture > .art,.ac-feature > .art,.mode-art > .art,.unit .thumb .art,.walk-token > .art')
   let order=0
   for(const node of nodes){
    const bg=node.classList.contains('scene')

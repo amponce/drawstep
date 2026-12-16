@@ -44,6 +44,7 @@ const MatchReport=(()=>{
   if(f.moves)controls=action('try:'+i,icon('shuffle',16)+'Try this line','btn primary')+action('jump:'+i,'View position')
   else if(f.opening)controls=action('hand:'+i,'Compare the votes')
   else if(current.record.duel)controls=action('position:'+i,icon('eye',16)+'View position')
+  if(f.moves||f.plan)controls=action('watch:'+i,icon('eye',16)+'Watch coach','btn primary')+controls.replace('btn primary','btn')
   return '<article class="box mr-item" id="finding-'+i+'" tabindex="-1"><div class="between wrap"><div class="row">'+thumb(role.art)+
    '<div><div class="eyebrow">'+location+'</div><small>'+role.label+' coach</small></div></div>'+
    '<span class="mr-type '+(major?'mistake':'')+'">'+(major?'Mistake':'Tradeoff')+'</span></div>'+
@@ -94,6 +95,7 @@ const MatchReport=(()=>{
    (first?'<p><b>First priority</b> · '+esc(first.title)+' in game '+(first.game+1)+(first.turn?', turn '+first.turn:'')+'.</p>':'')+timeline(games,findings)+
    '<details><summary>Review coverage</summary>'+games.map(gameInfo).join('')+
    '<p>'+scope+' A tradeoff is an alternative worth testing. Effects shown are local to the decision and cannot be added up across turns.</p></details></div>'+
+   Momentum.render(current)+
    '<div class="mr-layout"><div><div class="between wrap"><h2>Key decisions</h2>'+options+'</div>'+
    (display||'<div class="box"><p>'+noData+'</p></div>')+'</div>'+practice(report)+'</div></section>'
  }
@@ -107,9 +109,16 @@ const MatchReport=(()=>{
    (v.attackers.length?'<p>Attacking · '+esc(v.attackers.map(i=>enemy.board[i].name).join(', '))+'</p>':'')+
    '<h3>Your hand</h3>'+rows(self.hand,true)+'<p class="mr-impact">'+esc(f.alternative)+'</p></div>',true)
  }
- function handle(a,v){
+ function handle(a,v,w){
+  if(a.startsWith('momentum-'))return Momentum.action(a,v,w,current)
   const n=Number(v)
   if(a==='report-open')return open(historyRows[n],historyRows[n]?.mode===3?(historyRows[n].ranked?'Ranked duel':'Friendly duel'):modes[historyRows[n]?.mode])
+  if(a==='report-tour'){
+   open(example(),'Sample game')
+   const f=current.report.findings.find(item=>item.moves)
+   if(f)Walkthrough.open(current.report.games[f.game],f)
+   return
+  }
   if(a==='report-example')return open(example(),'Sample game')
   if(a==='report-duel'){
    const m=Arena.motionState()
@@ -137,11 +146,12 @@ const MatchReport=(()=>{
   }
   const f=current.report.findings[n]
   if(!f)return
+  if(a==='report-watch')return Walkthrough.open(current.report.games[f.game],f)
   if(a==='report-hand')return Coaches.opening({...f.opening,source:'recorded',name:current.record.deck})
   if(a==='report-position')return position(f)
   if(a==='report-try'||a==='report-jump'){
    Replay.reviewStep(current.report.games[f.game].tape,current.record.deck,f.index,a==='report-try'?f.moves:null)
   }
  }
- return {screen,handle,archive,button,reset:()=>{current=null},returnLink:()=>current?action('return','‹ Match review','mr-return'):''}
+ return {screen,handle,archive,button,isExample:()=>current?.label==='Sample game',reset:()=>{current=null},returnLink:()=>current?action('return','‹ Match review','mr-return'):''}
 })()
