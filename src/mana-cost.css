@@ -14,10 +14,10 @@
 .mc-hybrid>:first-child{left:.1em;top:.09em}
 .mc-hybrid>:last-child{right:.1em;bottom:.09em}
 .mc-divider{font-size:.57em;color:var(--mute)}
-.card .cost{position:absolute;top:5%;right:6%;z-index:2;line-height:1;filter:drop-shadow(0 2px 3px #0009)}
-.cost .mc-strip{flex-direction:column;align-items:flex-end;gap:1.7cqw;--pip:19cqw}
-.cost .mc-row{font-size:min(20cqw,calc(78cqw / var(--count)))}
-.card:has(.aura-rail,.selectNum) .cost .mc-row{font-size:min(19cqw,calc(56cqw / var(--count)))}
+.card .cost{position:absolute;top:3.25%;right:4.5%;z-index:2;line-height:1;filter:drop-shadow(0 2px 3px #0009);--room:78cqw}
+.card:has(.aura-rail,.selectNum) .cost{--room:56cqw}
+.cost .mc-strip{flex-direction:column;align-items:flex-end;gap:1.7cqw;--pip:clamp(13px,13cqw,28px)}
+.cost .mc-row{font-size:min(1em,calc(var(--room) / var(--count)))}
 .cost .mc-divider{display:none}
 .card .mc-land{margin-left:auto;--pip:13cqw}
 .mc-land .mc-row{gap:.18em}
@@ -34,6 +34,5 @@
 .walk-token .mc-strip{--pip:14px;line-height:1}
 .walk-token .mc-row{font-size:min(14px,calc(48px / var(--count)))}
 @media(max-width:600px){
- .cost .mc-row{font-size:min(22cqw,calc(78cqw / var(--count)))}
  .card .mc-land{--pip:16cqw}
 }
