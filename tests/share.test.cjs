@@ -20,3 +20,17 @@ test('discard invalid values, impossible index and malformed fragments',()=>{
  tape.cards[0].cost='five'
  assert.throws(()=>Share.encode(tape,0))
 })
+
+test('versioned replay links preserve old draws and award new lethal attacks the win',()=>{
+ const giant={...Decks.profile('Emberclaw'),power:20,haste:true,cost:0}
+ const tape=Replay.start([giant,...Array(6).fill(Decks.profile('Forest'))],Array(12).fill(Decks.profile('Forest')),'Aggro',true)
+ assert.equal(tape.version,2)
+ tape.moves=[['end'],['end'],['end'],['end'],['play',0],['toggle',0],['end']]
+ for(const version of [1,2]){
+  const decoded=Share.decode(Share.encode({...tape,version},0)).tape
+  const b=Replay.frames(decoded).at(-1)
+  assert.equal(b.result,version===1?'draw':'win')
+  assert.equal(b.life,version===1?-3:4)
+ }
+ assert.throws(()=>Share.encode({...tape,version:3},0))
+})

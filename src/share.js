@@ -6,7 +6,7 @@
  const kinds=['land','threat','draw','burn','removal','other']
  function encode(tape,pos,note=''){
   const rows=tape.cards.map(c=>[c.name,c.kind,c.cost,c.art,c.power,c.toughness,!!c.haste,!!c.defender])
-  const data=[1,tape.opponent,tape.onPlay,tape.kept,rows,tape.order,tape.moves,pos,note,!!tape.openingPending]
+  const data=[tape.version,tape.opponent,tape.onPlay,tape.kept,rows,tape.order,tape.moves,pos,note,!!tape.openingPending]
   const bytes=new TextEncoder().encode(JSON.stringify(data))
   valid(bytes.length<12000)
   const code=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
@@ -19,7 +19,7 @@
   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0))))
   valid(Array.isArray(data)&&data.length===10)
   const [version,opponent,onPlay,kept,rows,order,moves,pos,note,openingPending]=data
-  valid(version===1&&['Aggro','Midrange','Control'].includes(opponent))
+  valid([1,2].includes(version)&&['Aggro','Midrange','Control'].includes(opponent))
   valid(typeof onPlay==='boolean'&&typeof openingPending==='boolean'&&count(kept,7))
   valid(Array.isArray(rows)&&rows.length<=150&&Array.isArray(order)&&order.length>=7&&order.length<=250)
   valid(order.every(i=>count(i,rows.length-1)))

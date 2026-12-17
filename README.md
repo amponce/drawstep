@@ -85,6 +85,8 @@ python3 tests/test_visual_upgrade.py
 python3 tests/test_mana_cost.py
 python3 tests/test_accounts.py
 python3 tests/test_combat_fx.py
+python3 tests/test_life_motion.py
+python3 tests/test_turn_order.py
 python3 tests/test_multiplayer.py
 python3 tests/test_library.py
 ```
@@ -102,10 +104,14 @@ python3 tests/test_library.py
 
 Deploy the compiled `dist/index.html` as `index.html` together with `vercel.json` at the deployment root. The `/account` rewrite forwards account and signed-in duel requests to the Fly service under the frontend's origin. Keep cookies, request bodies, and response bodies out of logs. Include the correct site and service addresses in `vercel.json`, `fly.toml` and `src/online.js`. The multiplayer service runs on one machine with a mounted SQLite volume. The frontend polls the service for changes. Offline links in `src/arena.js` and `src/share.js` point to the live site. Local development defaults to a database named `drawstep.sqlite`. Use `DB_PATH=:memory:` for isolated testing. A static deployment alone cannot host multiplayer rooms.
 
+## Reading combat
+
+**Your attack** shows your unblocked damage. **Next turn** estimates the reply, including any announced direct damage. A lethal warning updates as you choose attackers or assign duel blockers. The counters show each hit, and skipping or disabling motion immediately shows the resolved totals. Use **Last combat** for individual blocks and hits. The result and **Match review** explain why the game ended.
+
 ## Practice model
 
 The example decks are fictional. Imported profiles draw from a December 2026 snapshot of [Scryfall](https://scryfall.com/) data. Review assigned costs, stats and effects before playing. Check [current Standard rules and legality](https://magic.wizards.com/en/formats/standard) before entering an event.
 
-The solo drill resolves attacks simultaneously and assigns blocks automatically. Head-to-head duels use alternating turns and one blocker per attacker. Both simplify mana, abilities and timing. Local events use simplified tiebreakers. The exercises cannot adjudicate tournament games.
+In solo drills, your attack resolves first. Lethal damage ends the game immediately. If the opponent survives, their attack resolves against your remaining blockers, followed by their scripted action. Solo blocks are automatic, strongest first. Archived version 1 replays retain simultaneous combat and the original results. New version 2 replays use alternating attacks. Head-to-head duels use alternating turns and one blocker per attacker. Both simplify mana, abilities and timing. Local events use simplified tiebreakers. The exercises cannot adjudicate tournament games.
 
 Drawstep is an unofficial fan project with no affiliation with or endorsement by Wizards of the Coast. Magic: The Gathering and its card names belong to their respective owners. The original generated illustrations use the prompts in `src/artprompts.js`.

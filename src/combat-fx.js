@@ -8,6 +8,9 @@ const CombatFX=(()=>{
  const gold='#ffd38c', coral='#ff9366', ice='#94edff'
  let last,anchors,stage,observed
  const sounds=new Set()
+ const counters=new Set()
+ const impacts=[]
+ let lifeDelay=0
  const observer=new ResizeObserver(()=>drawPlan())
  function position(el){
   if(!el)return null
@@ -26,14 +29,14 @@ const CombatFX=(()=>{
  function snapshot(){
   if(tab==='Practice'&&s.race){
    const b=s.race
-   return {key:b,report:b.lastCombat,result:b.result,seat:0,brief:fast}
+   return {key:b,report:b.lastCombat,result:b.result,seat:0,brief:fast,life:[b.life,b.enemyLife]}
   }
   if(tab!=='Compete')return null
   const m=Arena.motionState()
   if(!m?.view)return null
   const v=m.view
   const result=v.phase!=='done'?null:v.winner===null?'draw':m.local||v.winner===m.seat?'win':'loss'
-  return {key:m.room||'local',local:m.local,report:v.lastCombat,result,seat:m.seat}
+  return {key:m.room||'local',local:m.local,report:v.lastCombat,result,seat:m.seat,life:v.players.map(p=>p.life)}
  }
  function drawPlan(){
   const board=$el('.play-map .arena')
@@ -60,11 +63,62 @@ const CombatFX=(()=>{
   if(paths.length)board.insertAdjacentHTML('beforeend','<svg class="fight-plan" aria-hidden="true">'+paths.join('')+'</svg>')
  }
  function clear(){
+  settle()
   stage?.getAnimations({subtree:true}).forEach(animation=>animation.cancel())
   stage?.replaceChildren()
   sounds.forEach(id=>clearTimeout(id))
   sounds.clear()
  }
+ // The game has already applied all damage. Only animate the numeric text
+ // node, never the underlying state, the heart, or a replayed attack.
+ function settle(){
+  for(const finish of counters)finish()
+  counters.clear()
+  lifeDelay=0
+ }
+ function rollLife(seat,from){
+  const el=$el('[data-life="'+seat+'"]')
+  const node=el?.lastChild
+  if(node?.nodeType!==Node.TEXT_NODE)return
+  const text=node.data,end=Number(text)
+  if(!Number.isFinite(end)||from<=end)return
+  const steps=impacts.filter(h=>h.seat===seat).sort((a,b)=>a.at-b.at)
+  // Scripted burn and missed poll events are included in the final total.
+  const remainder=from-end-steps.reduce((n,h)=>n+h.damage,0)
+  if(remainder>0){
+   const at=(steps.at(-1)?.at||0)+180
+   // A scripted burn after combat has no card placement of its own.
+   const target=steps.length&&position(el)
+   if(target)label({x:target.x+24,y:target.y-22},'−'+remainder,coral,at,true)
+   steps.push({damage:remainder,at})
+  }
+  const write=value=>node.data=text.replace(/-?\d+/,String(value))
+  const timers=[]
+  let animation,value=from
+  function finish(){
+   timers.forEach(clearTimeout)
+   animation?.cancel()
+   node.data=text
+   counters.delete(finish)
+  }
+  counters.add(finish)
+  write(from)
+  for(const {at,damage} of steps){
+   // A duel clamps overkill to zero. The solo result may go negative.
+   value=Math.max(end,value-damage)
+   const next=value
+   lifeDelay=Math.max(lifeDelay,at)
+   timers.push(setTimeout(()=>{
+    if(!allowed()||!node.isConnected)return finish()
+    write(next)
+    animation?.cancel()
+    animation=el.animate([{color:coral,textShadow:'0 0 16px #ff5b22',backgroundColor:'#ef553960'},{}],{duration:460})
+    if(next===end)animation.onfinish=finish
+   },at))
+   if(next===end)break
+  }
+ }
+ function burn(seat,at){impacts.push({seat,at,damage:3})}
  function sound(key,delay){
   const id=setTimeout(()=>{
    sounds.delete(id)
@@ -132,9 +186,8 @@ const CombatFX=(()=>{
   sprite('avatar',start,color,delay,ms,frames).innerHTML=art(unit.art)
   if(lost)breakApart(unit,end,color,delay+.6*ms)
  }
- function contact(h,i,board,m,delay){
+ function contact(h,i,board,m,delay,at){
   const ms=m.brief?480:810
-  const at=delay+.6*ms
   const blocked=!!h.guard
   const side=h.seat,other=1-side
   const dir=m.seat===side?-1:1
@@ -153,8 +206,6 @@ const CombatFX=(()=>{
    label({x:mid.x+75,y:mid.y},outcome,ice,at)
   }else if(h.damage>0){
    label({x:mid.x+36+i%3*34,y:mid.y-20},'−'+h.damage,'#ffd3ac',at,true)
-   const counter=$el('[data-life="'+other+'"]')
-   counter?.animate([{color:coral,textShadow:'0 0 16px #ff5b22'},{color:'#fff6e5'}],{delay:at,duration:660})
   }else label(mid,'No damage',gold,at)
   burst(mid,color,at,m.brief?6:13)
   if(i<3)sound(blocked?'block':'hit',at)
@@ -168,12 +219,16 @@ const CombatFX=(()=>{
   burst(at,win?gold:'#b09ed5',delay,win?22:9)
   target.animate([{transform:'scale(.97)'},{transform:'scale(1.09)',offset:.32},{transform:'none'}],{delay,duration:680})
  }
- function play(report,m,board){
+ function play(report,m,board,live=false){
   if(!board||!report?.hits?.length)return 0
   // Bound work for large boards. The log retains every resolved pairing.
-  const hits=report.hits.slice(0,8)
-  const spacing=Math.min(m.brief?130:265,1000/Math.max(1,hits.length-1))
-  hits.forEach((h,i)=>contact(h,i,board,m,i*spacing))
+  const hits=report.hits
+  const spacing=Math.min(m.brief?130:265,(m.brief?450:1000)/Math.max(1,hits.length-1))
+  hits.forEach((h,i)=>{
+   const at=i*spacing+.6*(m.brief?480:810)
+   if(i<8)contact(h,i,board,m,i*spacing,at)
+   if(live&&h.damage>0&&!h.guard)impacts.push({seat:1-h.seat,damage:h.damage,at})
+  })
   return spacing*(hits.length-1)+(m.brief?460:780)
  }
  function replay(report){
@@ -195,7 +250,11 @@ const CombatFX=(()=>{
   }
   play(report,last,{center,life,armies})
  }
- function before(){anchors=allowed()?measure():null}
+ function before(){
+  settle()
+  impacts.length=0
+  anchors=allowed()?measure():null
+ }
  function after(){
   const m=snapshot()
   const board=$el('.play-map .arena')
@@ -209,7 +268,15 @@ const CombatFX=(()=>{
    const report=handoff||m?.report
    if(handoff||m?.key===last.key){
     const justResolved=report?.id>(last.report?.id??-1)
-    const delay=justResolved?play(report,last,anchors):0
+    // The full report is retained for replay. In paced solo play the first
+    // attack was already shown before the opponent's turn began.
+    const response=justResolved&&tab==='Practice'&&report.turn===last.report?.turn
+    const fresh=response?{hits:report.responseHits||report.hits.slice(last.report.hits.length)}:report
+    if(anchors&&justResolved){
+     anchors.life=anchors.life.map((old,i)=>position($el('[data-life="'+i+'"]'))||old)
+    }
+    const delay=justResolved?play(fresh,last,anchors,true):0
+    if(anchors)last.life.forEach((from,seat)=>rollLife(seat,from))
     if(m?.result&&!last.result)finish(m.result,delay)
    }else clear()
   }else clear()
@@ -217,6 +284,7 @@ const CombatFX=(()=>{
   if(board)drawPlan()
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
+ for(const key of ['pointerdown','keydown'])document.addEventListener(key,settle,{passive:true,capture:true})
  new MutationObserver(()=>{if(!allowed())clear()}).observe(document.body,{attributes:true,attributeFilter:['data-motion']})
- return {before,after,replay}
+ return {before,after,replay,burn,lifeDelay:()=>lifeDelay}
 })()

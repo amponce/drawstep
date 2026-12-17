@@ -10,7 +10,16 @@
       if (!indices.has(key)) indices.set(key, cards.push(copy(card)) - 1)
       return indices.get(key)
     })
-    return {version:1, cards, order, kept:hand.length, opponent, onPlay, moves:[]}
+    return {version:2, cards, order, kept:hand.length, opponent, onPlay, moves:[]}
+  }
+
+  // Concessions and clock expiry can interrupt the opponent between attacks.
+  function cutoff(b,recording=b.replay){
+    if(!recording)return null
+    if(b.pending==='opening')recording.openingPending=true
+    const last=recording.moves.at(-1)
+    if(b.pending==='response'&&last?.[0]==='end')last[1]=true
+    return recording
   }
 
   function capture(before, after, playedIndex) {
@@ -18,9 +27,7 @@
     if (!recording) return
     const first = after.log[before.log.length] || ''
     if (after.log.at(-1)?.endsWith(' · Conceded') && after.result === 'loss') {
-      // A concession may have arrived while waiting for a scripted response.
-      if (before.pending === 'opening') recording.openingPending = true
-      if (before.pending === 'response') recording.moves.at(-1)[1] = true
+      cutoff(before,recording)
       recording.moves.push(['concede'])
     } else if (first.startsWith('T'+before.turn+' · Played ')) {
       const index = playedIndex ?? before.hand.findIndex(c => first === 'T'+before.turn+' · Played '+c.name)
@@ -51,6 +58,7 @@
     const shuffled=tape.order.map(i=>tape.cards[i])
     const first=engine.start({hand:shuffled.slice(0,tape.kept),library:shuffled.slice(tape.kept),
       opponent:tape.opponent,onPlay:tape.onPlay,wait:tape.openingPending})
+    if(tape.version===1)first.legacyCombat=true
     const states=[first]
     for(const move of tape.moves) states.push(advance(states.at(-1),move))
     return states
@@ -105,7 +113,7 @@
   function dashboard(){
     const sample=historyRows.filter(r=>r.mode===0)
     const games=historyRows.flatMap((r,i)=>(r.games||[]).map((g,j)=>({g,r,i,j})))
-    const recent=games.filter(x=>x.g.replay?.version===1)
+    const recent=games.filter(x=>[1,2].includes(x.g.replay?.version))
     const wins=games.filter(x=>x.g.result==='win').length
     const kept=sample.filter(x=>x.hands[0].mulls).length
     const lessons=typeof Academy==='undefined'?null:Academy.stats()
@@ -130,7 +138,7 @@
       link=null
     }
     const rows=historyRows.map((r,i)=>{
-      const games=(r.games||[]).flatMap((g,j)=>g.replay?.version===1?
+      const games=(r.games||[]).flatMap((g,j)=>[1,2].includes(g.replay?.version)?
         [replayButton('open:'+i+':'+j,icon('play',13)+(r.games.length>1?'Game '+(j+1)+' · '+label(g.result):'Replay'),'btn rp-replay')]:[])
       const review=MatchReport.button(i)
       return '<article class="rp-session">'+btn('detail:'+i,icon(['cards','practice','trophy','practice'][r.mode],21)+
@@ -193,7 +201,7 @@
   function viewer(){
     const {walk,notes,tape,branch,pos,name}=view
     const b=branch?branch.at(-1):walk[pos]
-    const active=branch&&!b.result,p=engine.preview(b)
+    const active=branch&&!b.result,p=engine.forecast(b)
     const heading=branch?'Alternative line':'Game replay'
     const navigation=branch?
       replayButton('return','Return to replay')+replayButton('undo',icon('undo',15)+'Undo','btn',branch.length<2):
@@ -216,13 +224,14 @@
       '<small>Suggestions use the recorded board and the practice rules. Compare the outcome yourself.</small>'
     return '<section class="shell rp">'+MatchReport.returnLink()+'<div class="between wrap"><h2>'+heading+'</h2>'+replayButton('back',icon('history',16)+'All sessions','glass')+'</div>'+
       '<div class="box rp-player"><div class="between wrap"><h3>'+esc(name)+' vs '+esc(b.opponent)+'</h3><div class="row wrap">'+navigation+'</div></div>'+
+      (b.legacyCombat?'<small>Archived rules · Both sides attacked simultaneously in this recording. New games resolve your attack first.</small>':'')+
       (branch?'<p>Branching from turn '+walk[pos].turn+', step '+pos+'. The saved game stays unchanged.</p>':'<div class="rp-turns"><small>Jump to turn</small>'+turns.join('')+'</div>')+
       '<div class="rp-move" aria-live="polite"><b>Turn '+b.turn+'</b> '+esc(last)+(b.result?' · '+label(b.result):'')+'</div>'+
       '<div class="rp-grid"><div class="rp-board"><div class="between wrap"><b>'+esc(b.opponent)+' · '+b.enemyLife+' life</b><small>'+esc(engine.intent(b))+'</small></div>'+
       cardRow(b.enemy,'enemy',active,b)+
       (b.result?'':'<div class="rp-forecast">Combat · Deal '+p.outgoing+' · Take '+p.incoming+' · Lose '+p.allyLosses+' · Remove '+p.enemyLosses+'</div>')+
       '<div class="between wrap"><b>You · '+b.life+' life</b><span class="gold">'+b.mana+' / '+b.lands+' mana</span></div>'+
-      cardRow(b.board,'board',active,b)+'<b>Your hand · '+b.hand.length+'</b>'+cardRow(b.hand,'hand',active,b)+'</div>'+
+      (active?lethalAlert(b.life,p.total,p.burn):'')+cardRow(b.board,'board',active,b)+'<b>Your hand · '+b.hand.length+'</b>'+cardRow(b.hand,'hand',active,b)+'</div>'+
       '<aside class="rp-aside">'+(!b.result&&!b.pending?replayButton('panel',icon('target',16)+'Coach panel','btn'):'')+(view.note&&pos===view.sharedAt?'<div class="rule-box"><b>Shared comment</b><p class="note">'+esc(view.note)+'</p></div>':'')+sidebar+(watch&&!branch?replayButton('walk',icon('eye',16)+'Watch turn '+watch.turn+' with coach'):'')+actions+(branch?'':replayButton('share','Share this step'))+'</aside></div>'+
       '<details><summary>Turn log up to this point</summary>'+logHTML(b.log)+'</details></div></section>'
   }
@@ -282,7 +291,7 @@
     if(moves)testLine(moves)
     else render(true)
   }
-  const api={reviewStep,tryExample,reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
+  const api={reviewStep,tryExample,reset:()=>{if(view?.sharedAt===undefined)view=null},shared,start,capture,cutoff,frames,advance,tips,example,action,render:()=>view?viewer():dashboard()}
   root.Replay=api
   if(typeof module!=='undefined')module.exports=api
 })(globalThis,typeof module!=='undefined'?require('./engine.js'):Race)

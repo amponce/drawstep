@@ -51,6 +51,7 @@ test('solo burn, scripted burn and delayed resolution are distinguished from com
 })
 test('no finisher on simultaneous draws, library exhaustion or concession',()=>{
  const s=race()
+ s.legacyCombat=true
  s.life=s.enemyLife=1
  s.board.push(unit('Sparkfox'));s.enemy.push(unit('Crownstag'))
  const before=solo(s)

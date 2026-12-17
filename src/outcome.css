@@ -1,0 +1,10 @@
+.outcome{padding:13px 16px;background:#100f18b8;border:1px solid #ecd7b22e;border-radius:10px;overflow-wrap:anywhere}
+.outcome-head,.outcome-life{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+.outcome-head{justify-content:space-between}
+.outcome-head strong{font-size:13px;color:var(--gold)}
+.outcome-life{font-size:14px;font-variant-numeric:tabular-nums}
+.outcome-life b:first-child{color:#a4e7cc}
+.outcome-life b:last-child{color:#ffbea1}
+.outcome p{color:#e3deeb;margin:7px 0 0;line-height:1.45;font-size:14px}
+.mr-overview .outcome{margin:0 0 15px}
+.duel-centered .outcome-head{justify-content:center}

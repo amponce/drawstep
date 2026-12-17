@@ -50,7 +50,7 @@ test("one land per turn, costs and readiness, without mutating source cards", ()
   assert.equal(s.mana, 0)
   assert.deepEqual(s.hand.map(c => c.id), [0,1,2])
 })
-test("preview is pure, new threats block and attackers deal simultaneous damage", () => {
+test("preview is pure, new threats block and lethal attacks end the game before the reply", () => {
   const s = start([land,threat(3,1)], {onPlay:false})
   Race.play(s,0)
   Race.play(s,0)
@@ -65,7 +65,8 @@ test("preview is pure, new threats block and attackers deal simultaneous damage"
   s.enemyLife = 3
   s.life = 1
   Race.end(s)
-  assert.equal(s.result,"draw")
+  assert.equal(s.result,"win")
+  assert.equal(s.life,1)
   const ended = JSON.stringify(s)
   Race.play(s,0)
   Race.toggle(s,0)
@@ -169,8 +170,8 @@ test("turn log preserves action order and records only committed attacks", () =>
   assert.deepEqual(s.log, [
     'T1 · On the play', 'T1 · Played land0', 'T1 · Played Scout',
     'T1 · Combat · Dealt 0, took 0', 'T1 · Aggro · Played Torchfox (2/1)',
-    'T2 · Drew land0', 'T2 · Attacked with Scout', 'T2 · Aggro · Attacked with Torchfox',
-    'T2 · Combat · Dealt 2, took 2', 'T2 · Aggro · Played Vale Scout (2/2)', 'T3 · Drew land0'
+    'T2 · Drew land0', 'T2 · Attacked with Scout', 'T2 · Combat · Dealt 2, took 0',
+    'T2 · Aggro · Attacked with Torchfox', 'T2 · Combat · Dealt 0, took 2', 'T2 · Aggro · Played Vale Scout (2/2)', 'T3 · Drew land0'
   ])
 })
 test("blocks appear with their attackers in the opening turn on the draw", () => {
@@ -236,4 +237,55 @@ test('combat report preserves original attacker indices when automatic blocks ar
  assert.deepEqual(s.lastCombat.hits,planned)
  assert.equal(s.lastCombat.turn,1)
  assert.equal(s.enemyLife,18)
+})
+
+test('5 to 1 on turn 10 is a win even with an opposing 5/5 ready to attack',()=>{
+ for(const wait of [false,true]){
+  const s=start([],{opponent:'Midrange'})
+  Object.assign(s,{turn:10,life:5,enemyLife:1,board:[{...threat(3,2),attacking:true}],enemy:[{...threat(5,5),attacking:true}]})
+  assert.equal(Race.forecast(s).total,0)
+  assert.equal(Race.plan(s).length,1)
+  Race.end(s,wait)
+  Race.resolve(s)
+  assert.deepEqual([s.result,s.turn,s.life,s.enemyLife,s.pending],['win',10,5,-2,undefined])
+  assert.equal(s.lastCombat.hits.length,1)
+  assert.doesNotMatch(s.log.join(' '),/Midrange · Attacked|Removed/)
+ }
+})
+
+test('opposing combat waits, ignores dead units and returns the same fast-forward report',()=>{
+ const s=start([])
+ s.board=[{...threat(2,1),attacking:true},{...threat(1,2),attacking:false}]
+ s.enemy=[{...threat(2,1),attacking:false},{...threat(3,3),attacking:true},{...threat(2,2),attacking:true}]
+ const plan=Race.plan(s),fast=structuredClone(s)
+ Race.end(s,true)
+ assert.equal(s.life,20)
+ assert.equal(s.pending,'response')
+ assert.equal(s.board.length,1)
+ assert.equal(s.enemy.length,2)
+ assert.deepEqual(s.lastCombat.hits.map(h=>h.seat),[0])
+ Race.resolve(s)
+ assert.equal(s.life,18)
+ assert.deepEqual(s.lastCombat.hits,plan)
+ assert.equal(s.lastCombat.responseHits[0].blocker,0)
+ Race.end(fast)
+ assert.deepEqual(s,fast)
+})
+
+test('forecast includes burn only if combat leaves both players alive',()=>{
+ const s=start([])
+ s.turn=4;s.life=5
+ s.enemy.push({...threat(2,2),attacking:true})
+ assert.equal(Race.forecast(s).total,5)
+ const lethal=structuredClone(s)
+ Race.end(s,true)
+ assert.equal(s.life,5)
+ Race.resolve(s)
+ assert.equal(s.life,0)
+ assert.equal(s.result,'loss')
+ lethal.life=2
+ assert.equal(Race.forecast(lethal).burn,0)
+ Race.end(lethal)
+ assert.equal(lethal.life,0)
+ assert.match(lethal.log.at(-1),/Combat/)
 })

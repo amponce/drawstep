@@ -90,3 +90,20 @@ test('invalid history or tape cannot inject markup into typed or enumerated fiel
   assert.throws(()=>validate('session',session))
  }
 })
+
+test('sync preserves old and new combat rules and validates the public end of a duel',()=>{
+ const record=gameSession()
+ for(const version of [1,2]){
+  record.games[0].replay.version=version
+  assert.equal(validate('session',record).games[0].replay.version,version)
+ }
+ record.games[0].replay.version=3
+ assert.throws(()=>validate('session',record))
+ const duel={version:1,key:'a'.repeat(32),seat:1,decks:[0,1],frames:[]}
+ const row={at:4,mode:3,opp:'Control',deck:'Control',seconds:30,ranked:true,result:'Win',hands:[],duel}
+ assert.deepEqual(validate('session',row),row)
+ duel.final={life:[0,13],log:['T6 · Player 2 · Dealt 4 combat damage','T6 · Player 2 · Won the duel']}
+ assert.deepEqual(validate('session',row),row)
+ duel.final.life[0]='invalid'
+ assert.throws(()=>validate('session',row))
+})

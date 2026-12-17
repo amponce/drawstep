@@ -249,6 +249,10 @@ details p{margin-top:8px}
 .unit-action{font-size:12px;font-weight:600;padding:7px 9px;color:var(--gold);border-radius:6px;border-color:#edc28263;background:#15131d9c}
 .unit-action:hover{background:#504338}
 .speed[aria-pressed=true]{color:var(--gold);border-color:#c59e67;background:#362a22}
+.lethal-alert{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border:1px solid #e9876966;border-radius:8px;background:linear-gradient(105deg,#462229,#2d1b24);color:#ffdbcc;font-size:14px;font-variant-numeric:tabular-nums}
+.lethal-alert strong{display:inline-flex;align-items:center;gap:7px;color:#ffad95}
+.lethal-alert svg{fill:currentColor}
+.play-map .arena .combat{position:relative;z-index:3;background-color:#17151f}
 .combat.resolving{background:#c392ff10;border-color:#c392ff55;color:#dbc0ff;padding-inline:10px}
 .resolving b:before{content:"";display:inline-block;width:7px;height:7px;background:#d6b3ff;box-shadow:0 0 10px #d9baff99;border-radius:50%;margin-right:8px}
 .card-details{display:grid;grid-template-columns:35% 1fr;gap:28px;align-items:center;overflow-wrap:anywhere}

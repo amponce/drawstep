@@ -53,6 +53,7 @@ test('ranked queue matches live guests and updates both ratings just once',()=>{
  const {state}=call(3,setup('rank','Snow'))
  t+=610000;l.cleanup()
  assert.equal(call(3,sync).state.view.winner,1-state.view.actor)
+ assert.match(call(3,sync).state.view.log.at(-2),/Timed out after 10 minutes/)
  l.close()
 })
 test('rejects forged profiles, sessions and bad inputs',()=>{

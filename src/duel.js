@@ -273,12 +273,12 @@
 
   // Only the authenticated seat and a small, exact command are accepted.
   // A rejected command must leave the host's canonical copy untouched.
-  function act(state,seat,action) {
+  function act(state,seat,action,idle=false) {
     check(state.phase !== 'done','This duel has ended.')
     check(seatOK(seat) && plain(action) && Object.hasOwn(action,'type'),'Invalid action.')
     const s = copy(state)
     if (fields(action,['type']) && action.type === 'concede') {
-      log(s,seat,'Conceded')
+      log(s,seat,idle?'Timed out after 10 minutes':'Conceded')
       finish(s,1-seat)
     } else {
       check(seat === s.actor,'Wait for your turn.')

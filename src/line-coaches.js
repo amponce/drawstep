@@ -8,7 +8,7 @@
   const power=board=>board.reduce((n,c)=>n+c.power,0)
   const count=(n,word)=>n+' '+word+(n===1?'':'s')
   const visible=b=>({
-    opponent:b.opponent,turn:b.turn,onPlay:b.onPlay,life:b.life,enemyLife:b.enemyLife,
+    legacyCombat:b.legacyCombat,opponent:b.opponent,turn:b.turn,onPlay:b.onPlay,life:b.life,enemyLife:b.enemyLife,
     lands:b.lands,mana:b.mana,landPlayed:b.landPlayed,hand:b.hand.slice(),log:[],
     board:b.board.map(c=>({...c})),enemy:b.enemy.slice(),result:null,
     // Four draw spells and a normal draw can consume at most nine cards.

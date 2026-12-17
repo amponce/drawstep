@@ -33,7 +33,10 @@ test('walkthrough explains the actual branch, identifies the land, creature and 
    assert.equal(alt[0].caption,'Play Forest')
    assert.equal(alt[0].routes[0].to,'mana')
    assert.equal(alt[1].routes[0].to,'summon')
-   assert.equal(alt[2].routes.find(r=>r.type==='block').to,'ally1')
+   assert.equal(alt[2].caption,'Your attack')
+   assert.equal(alt[3].caption,'Opponent turn')
+   assert.equal(alt[3].routes.find(r=>r.type==='block').to,'ally1')
+   assert.equal(alt[3].enemyLife,alt[2].enemyLife-2)
    assert.equal(alt.at(-1).life-actual.at(-1).life,2)
   }
  }

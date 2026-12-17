@@ -39,9 +39,21 @@
     frames.push(cast(soloState(b),move[1]))
    }
    if(move[0]==='end'){
-    const hits=race.plan(b),p=race.preview(b)
-    frames.push(combat(soloState(b),hits,0,hits.length?'Resolve combat':'Pass the turn',
-     'Deal '+p.outgoing+' and take '+p.incoming+' in combat. '+(p.outgoing>=b.enemyLife||p.incoming>=b.life?'Combat ends the game.':'Next opponent action · '+race.intent(b).split(' · ').at(-1).replace(' after combat','')+'.')))
+    const hits=race.plan(b),p=race.forecast(b)
+    if(b.legacyCombat){
+     frames.push(combat(soloState(b),hits,0,'Archived combat',
+      'Both attacks resolved together. Deal '+p.outgoing+' and take '+p.incoming+' in combat.'))
+    }else{
+     const mine=hits.filter(h=>h.seat===0)
+     if(mine.length)frames.push(combat(soloState(b),mine,0,'Your attack',
+      'Deal '+p.outgoing+' combat damage.'+(p.wins?' The opponent cannot attack back.':'')))
+     if(!p.wins&&!move[1]){
+      const next=replay.advance(b,['end',true])
+      const incoming=race.plan(next)
+      const detail=p.incoming>=b.life?'Combat ends the game.':'Then your opponent will '+race.intent(next).split(' · ').at(-1).replace(' after combat','').toLowerCase()+'.'
+      frames.push(combat(soloState(next),incoming,0,'Opponent turn','Take '+p.incoming+' combat damage. '+detail))
+     }
+    }
    }
    b=replay.advance(b,move)
    if(move[0]==='end')break

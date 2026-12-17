@@ -8,7 +8,7 @@ const MatchReport=(()=>{
  function duelSession(v,ranked){
   const t=v.review
   if(!t)return null
-  return {mode:3,duel:t,ranked:!!ranked,at:v.finishedAt,seconds:Math.max(0,Math.round((v.finishedAt-v.startedAt)/1000)),
+  return {mode:3,duel:{...t,final:{life:v.players.map(p=>p.life),log:v.log.slice(-2)}},ranked:!!ranked,at:v.finishedAt,seconds:Math.max(0,Math.round((v.finishedAt-v.startedAt)/1000)),
    deck:Decks.samples[t.decks[t.seat]].name,opp:['Aggro','Control','Midrange'][t.decks[1-t.seat]],
    result:v.winner===null?'Draw':v.winner===t.seat?'Win':'Loss',hands:[]}
  }
@@ -22,7 +22,7 @@ const MatchReport=(()=>{
  }
  function example(){
   const replay=Replay.example(),end=Replay.frames(replay).at(-1)
-  return {mode:1,deck:'Emberwild Aggro',opp:'Aggro',result:result(end.result),games:[{result:end.result,replay}],hands:[]}
+  return {mode:1,deck:'Emberwild Aggro',opp:'Aggro',result:result(end.result),games:[{result:end.result,life:end.life,enemyLife:end.enemyLife,log:end.log,turn:end.turn,replay}],hands:[]}
  }
  function open(record,label){
   if(!eligible(record)){toast('This game has no decision recording.');return}
@@ -92,6 +92,7 @@ const MatchReport=(()=>{
    '<div class="box mr-overview"><div class="eyebrow">'+esc(label)+' · '+esc(r.result)+(r.score?' '+esc(r.score):'')+'</div>'+
    '<h2>'+esc(r.deck)+' vs '+esc(r.opp)+'</h2>'+
    '<div class="mr-counts">'+stat(games.length,'Games')+stat(reviewed,'Decisions checked')+stat(mistakes,'Mistakes')+stat(findings.length-mistakes,'Tradeoffs')+'</div>'+
+   Outcome.review(r)+
    (first?'<p><b>First priority</b> · '+esc(first.title)+' in game '+(first.game+1)+(first.turn?', turn '+first.turn:'')+'.</p>':'')+timeline(games,findings)+
    '<details><summary>Review coverage</summary>'+games.map(gameInfo).join('')+
    '<p>'+scope+' A tradeoff is an alternative worth testing. Effects shown are local to the decision and cannot be added up across turns.</p></details></div>'+

@@ -57,7 +57,7 @@ function deck(item){
 
 function replay(t){
  object(t)
- check(t.version===1)
+ const version=oneOf(t.version,[1,2])
  // Timed matches can temporarily move the entire sideboard into the library.
  const profiles=rows(t.cards,265,card,1)
  const order=rows(t.order,265,i=>integer(i,profiles.length-1),7)
@@ -80,7 +80,7 @@ function replay(t){
    default:throw new Error('Invalid replay action.')
   }
  })
- const value={version:1,cards:profiles,order,kept:integer(t.kept,7),opponent:opponent(t.opponent),onPlay:flag(t.onPlay),moves}
+ const value={version,cards:profiles,order,kept:integer(t.kept,7),opponent:opponent(t.opponent),onPlay:flag(t.onPlay),moves}
  if(t.openingPending!==undefined)value.openingPending=flag(t.openingPending)
  return value
 }
@@ -157,7 +157,12 @@ function duel(t){
   }
   return {turn:integer(f.turn,100,1),active,players,hand,attackers,action}
  })
- return {version:1,key:t.key,seat,decks,frames}
+ const value={version:1,key:t.key,seat,decks,frames}
+ if(t.final!==undefined){
+  object(t.final)
+  value.final={life:rows(t.final.life,2,n=>integer(n,20),2),log:rows(t.final.log,2,line=>text(line,256),2)}
+ }
+ return value
 }
 function session(item){
  const mode=integer(item.mode,3)

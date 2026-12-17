@@ -37,8 +37,8 @@ function lobby(path=':memory:',clock=Date.now){
   }
   query("UPDATE matches SET status='done',state=?,delta=?,updated=? WHERE code=?").run(JSON.stringify(state),delta,now,row.code)
  }
- function transition(row,seat,action,now){
-  const next=Duel.act(JSON.parse(row.state),seat,action)
+ function transition(row,seat,action,now,idle=false){
+  const next=Duel.act(JSON.parse(row.state),seat,action,idle)
   if(next.phase==='done')settle(row,next,now)
   else query('UPDATE matches SET state=?,updated=? WHERE code=?').run(JSON.stringify(next),now,row.code)
  }
@@ -58,7 +58,7 @@ function lobby(path=':memory:',clock=Date.now){
   let row=match(me.room)
   if(row&&row.status==='playing'&&now-row.updated>=idleLimit){
    const current=JSON.parse(row.state)
-   transition(row,current.actor,{type:'concede'},now)
+   transition(row,current.actor,{type:'concede'},now,true)
    row=match(me.room)
   }
   if(row&&((row.status==='queued'&&now-me.seen>30000)||(row.status==='waiting'&&now-row.updated>3600000))){
@@ -130,7 +130,7 @@ function lobby(path=':memory:',clock=Date.now){
   users.cleanup()
   const now=clock()
   for(const row of query("SELECT * FROM matches WHERE status='playing' AND updated<=?").all(now-idleLimit)){
-   transition(row,JSON.parse(row.state).actor,{type:'concede'},now)
+   transition(row,JSON.parse(row.state).actor,{type:'concede'},now,true)
   }
   query("DELETE FROM matches WHERE (status='done' AND updated<?) OR (status='waiting' AND updated<?) OR (status='queued' AND one IN (SELECT id FROM people WHERE seen<?))").run(now-86400000,now-3600000,now-30000)
   query('DELETE FROM people WHERE seen<? AND id NOT IN (SELECT id FROM accounts) AND id NOT IN (SELECT one FROM matches UNION SELECT two FROM matches WHERE two IS NOT NULL)').run(now-90*86400000)

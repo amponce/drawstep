@@ -17,7 +17,7 @@
   let strike=null
   if(!timeout&&winner!==null){
    const end=race.log.at(-1)||''
-   if(/^T\d+ · Combat · /.test(end)&&race.lastCombat?.id===race.turn)strike=source(race.lastCombat,winner)
+   if(/^T\d+ · Combat · /.test(end)&&race.lastCombat?.turn===race.turn)strike=source(race.lastCombat,winner)
    else if(winner===0&&/^T\d+ · Dealt 3 to /.test(end))strike=spell(race.lastSpell)
    else if(winner===1&&end==='T'+race.turn+' · '+race.opponent+' · Dealt 3 to you')
     strike=spell({kind:'burn',name:race.opponent+' burn',art:6})
@@ -73,7 +73,7 @@
   const name=event.name+(event.allies?' + '+event.allies+' more':'')
   const duration=event.brief?1100:1820
   // Let the placement or impact remain visible first, with no input lock.
-  const delay=event.kind==='burn'?680:event.brief?220:430
+  const delay=Math.max(event.kind==='burn'?680:event.brief?220:430,CombatFX.lifeDelay()+120)
   const layer=document.createElement('div')
   layer.className='finisher'
   layer.dataset.outcome=event.result

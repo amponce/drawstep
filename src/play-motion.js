@@ -125,6 +125,7 @@ const PlayMotion=(()=>{
   if(!permanent)bolt(stage,end,color,arriveAt-290)
   burst(end,color,arriveAt)
   if(kind==='burn'){
+   CombatFX.burn(opponent,arriveAt)
    announce('−3',{x:end.x+20,y:end.y-24},color,arriveAt,900,'damage')
   }
   if(target){
@@ -176,6 +177,9 @@ const PlayMotion=(()=>{
   if(plays.length&&m.duel)Effects.impact('cast')
   ManaFlow.assign(plays,previous)
   const batch=plays.slice(-5)
+  // The cast layer is capped, but a batched update can contain more hits.
+  const skipped=plays.slice(0,-5).filter(event=>event.c.kind==='burn')
+  skipped.forEach((event,i)=>CombatFX.burn(1-event.seat,400*(i+1)/skipped.length))
   batch.forEach((event,i)=>reveal(event,m,i*745,batch.length>1))
   previous=m
  }

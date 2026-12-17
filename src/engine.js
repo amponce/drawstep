@@ -41,9 +41,11 @@
   }
 
   function intent(s) {
-    if (s.pending) return describe(s.pending === "opening" ? scripts[s.opponent].open[0] : wave(s))
+    if (s.pending === "opening") return describe(scripts[s.opponent].open[0])
     const power = s.enemy.reduce((sum, c) => sum + (c.attacking ? c.power : 0), 0)
-    return s.result ? "Game over" : power + " attacking · " + describe(wave(s)) + " after combat"
+    if (s.result) return "Game over"
+    if (s.legacyCombat && s.pending) return describe(wave(s))
+    return power + (s.pending ? " attacking" : " power next turn") + " · " + describe(wave(s)) + " after combat"
   }
 
   function log(s, message) {
@@ -153,7 +155,7 @@
 
   // Pair attackers and defenders independently, in descending power order.
   // Tracking casualties by object identity lets duplicate copies trade separately.
-  function combat(s) {
+  function combat(s, phase = "preview") {
     const dead = new Set()
     const attacks = [], hits=[]
     const portrait=c=>c?{name:c.name,art:c.art,power:c.power,toughness:c.toughness}:null
@@ -174,21 +176,49 @@
       })
       return points
     }
-    const outgoing = damage(s.board, s.enemy, "")
-    const incoming = damage(s.enemy, s.board, s.opponent + " · ")
+    // Attackers are tapped for the next defense. In this drill each creature
+    // participates in at most one pairing across the two combat phases.
+    const outgoing = phase === "opponent" ? 0 : damage(s.board, s.enemy, "")
+    const reply = phase !== "player" && (s.legacyCombat || outgoing < s.enemyLife)
+    const incoming = reply ? damage(s.enemy, s.board, s.opponent + " · ") : 0
     return {incoming, outgoing, dead, attacks, hits}
   }
 
   function preview(s) {
-    const {incoming, outgoing, dead} = combat(s)
+    const {incoming, outgoing, dead} = combat(s, s.pending ? "opponent" : "preview")
     const allyLosses = s.board.filter(c => dead.has(c)).length
     return {incoming, outgoing, allyLosses, enemyLosses: dead.size - allyLosses}
   }
 
-  function end(s, wait = false) {
-    if (s.result || s.pending) return s
-    const {incoming, outgoing, dead, attacks, hits} = combat(s)
-    if(hits.length)s.lastCombat={id:s.turn,turn:s.turn,hits}
+  function forecast(s) {
+    const p = preview(s)
+    const wins = p.outgoing >= s.enemyLife && (!s.legacyCombat || p.incoming < s.life)
+    const burn = wins || p.incoming >= s.life || s.pending === "opening" ? 0 : wave(s)?.burn || 0
+    return {...p, wins, burn, total:p.incoming + burn}
+  }
+
+  function applyCombat(s, phase) {
+    const {incoming, outgoing, dead, attacks, hits} = combat(s, phase)
+    if (phase === "opponent" && !hits.length) return false
+    if (hits.length) {
+      const prior = phase === "opponent" && s.lastCombat?.turn === s.turn ? s.lastCombat.hits : []
+      const id = s.turn * 2 + Number(phase === "opponent")
+      s.lastCombat = {id, turn:s.turn, hits:prior.concat(hits)}
+      if (prior.length) {
+        // Live response animations target the surviving board. A fast-forward
+        // animates both groups on the original board, before casualties left.
+        s.lastCombat.responseHits = hits
+        const original = (i, fallen) => {
+          for (const slot of fallen) if (slot <= i) i++
+          return i
+        }
+        const lost = prior.filter(h=>h.attackerLost).map(h=>h.attacker).sort((a,b)=>a-b)
+        const guards = prior.filter(h=>h.blockerLost).map(h=>h.blocker).sort((a,b)=>a-b)
+        s.lastCombat.hits = prior.concat(hits.map(h=>({...h,
+          attacker:original(h.attacker, guards),
+          blocker:h.guard ? original(h.blocker, lost) : null})))
+      }
+    }
     for (const attack of attacks) log(s, attack)
     s.life -= incoming
     s.enemyLife -= outgoing
@@ -196,7 +226,15 @@
     log(s, "Combat · Dealt " + outgoing + ", took " + incoming + (fallen ? " · Fallen — " + fallen : ""))
     s.board = s.board.filter(c => !dead.has(c))
     s.enemy = s.enemy.filter(c => !dead.has(c))
-    if (finished(s)) return s
+    return finished(s)
+  }
+
+  function end(s, wait = false) {
+    if (s.result || s.pending) return s
+    // Version 1 recordings retain their simultaneous resolution. In-progress
+    // saves upgrade on the next end-turn action, after any old pending move.
+    if (s.replay && !s.legacyCombat) s.replay.version = 2
+    if (applyCombat(s, s.legacyCombat ? "preview" : "player")) return s
     s.pending = "response"
     return wait ? s : resolve(s)
   }
@@ -210,6 +248,7 @@
       draw(s, 1)
       return s
     }
+    if (!s.legacyCombat && s.replay?.version !== 1 && applyCombat(s, "opponent")) return s
     deploy(s, wave(s))
     if (finished(s)) return s
     s.turn++
@@ -223,7 +262,7 @@
     return s
   }
 
-  const Race = {start, intent, canPlay, play, toggle, preview, end, resolve, plan:s=>combat(s).hits}
+  const Race = {start, intent, canPlay, play, toggle, preview, forecast, end, resolve, plan:s=>combat(s,s.pending?"opponent":"preview").hits}
   if (typeof window !== "undefined") window.Race = Race
   if (typeof module !== "undefined") module.exports = Race
 })()

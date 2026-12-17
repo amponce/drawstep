@@ -65,7 +65,7 @@
       }
       if(defense.result==='draw'){
         return finding('defense','survival',92,'A draw was available',defense,
-          'Both players deal combat damage simultaneously in this drill.',
+          'This archived game resolved both attacks together. New games resolve your attack first.',
           'Deal '+defense.damage+' and take '+defense.taken+' to draw instead of losing.')
       }
       return null
@@ -141,7 +141,7 @@
   }
 
   function review(tape){
-    if(!tape||tape.version!==1||!Array.isArray(tape.order)||!Array.isArray(tape.cards)||
+    if(!tape||![1,2].includes(tape.version)||!Array.isArray(tape.order)||!Array.isArray(tape.cards)||
       !Array.isArray(tape.moves)||!tape.moves.length||tape.moves.length>400)return empty()
     const walk=replay.frames(tape),result=empty()
     let first=0

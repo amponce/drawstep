@@ -20,13 +20,17 @@ try:
  capture('guide-cast')
  click('walk-next')
  capture('guide-combat')
- assert page.locator('.walk-route').count()==2
+ assert page.locator('.walk-route').count()==1
+ assert 'Your attack' in page.locator('.walk-aside').inner_text()
+ click('walk-next')
+ assert 'Opponent turn' in page.locator('.walk-aside').inner_text()
+ assert page.locator('.walk-route').count()==1
  click('walk-next')
  assert '2 life' in page.locator('.walk-callout').inner_text()
  click('walk-line:0')
  capture('guide-original',390,844)
  click('walk-line:1')
- click('walk-step:2')
+ click('walk-step:3')
  capture('guide-mobile',390,844)
  click('walk-auto')
  page.wait_for_function("document.querySelector('.walk-aside h3').textContent==='Outcome'")

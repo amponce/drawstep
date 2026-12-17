@@ -1,14 +1,17 @@
 // Combat outcomes are recorded by the engine before defeated creatures leave.
 function battlefieldPlan(){
- const attacks=tab==='Compete'?Arena.plan():tab==='Practice'&&s.phase==='battle'&&!s.race.pending?Race.plan(s.race):[]
- return attacks.map(hit=>({...hit,preview:true}))
+ const attacks=tab==='Compete'?Arena.plan():tab==='Practice'&&s.phase==='battle'&&s.race.pending!=='opening'?Race.plan(s.race):[]
+ const current=tab==='Practice'&&attacks.some(h=>h.seat===0)?attacks.filter(h=>h.seat===0):attacks
+ return current.map(hit=>({...hit,preview:true}))
 }
 function combatRecap(report){
  if(!report?.hits?.length)return ''
  const blocks=report.hits.filter(h=>h.guard).length
- const damage=report.hits.reduce((n,h)=>n+h.damage,0)
+ const damage=[0,0]
+ for(const hit of report.hits)damage[hit.seat]+=hit.damage
+ const summary=tab==='Practice'?'Dealt '+damage[0]+' · Took '+damage[1]:(damage[0]+damage[1])+' damage'
  const label='Last combat · T'+report.turn
- return '<div class="combat-recap">'+btn('combat-info',icon('history',15)+label+'<span>'+damage+' damage'+(blocks?' · '+blocks+' blocked':'')+'</span>','recap-info')+
+ return '<div class="combat-recap">'+btn('combat-info',icon('history',15)+label+'<span>'+summary+(blocks?' · '+blocks+' blocked':'')+'</span>','recap-info')+
   btn('combat-watch',icon('play',14)+'Replay','recap-replay','aria-label="Replay last combat"')+'</div>'
 }
 function combatReview(watch){

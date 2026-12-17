@@ -114,3 +114,30 @@ test('sample alternative saves two life without changing the logged game',()=>{
   assert.equal(branch.turn,3)
   assert.deepEqual(Replay.frames(recording),walk)
 })
+
+test('an old paused response never attacks twice when the saved game resumes',()=>{
+ const old=begin('Aggro',false)
+ old.replay.version=1
+ old.legacyCombat=true
+ record(old,()=>Race.end(old,true))
+ delete old.legacyCombat
+ assert.equal(old.life,18)
+ Race.resolve(old)
+ assert.equal(old.life,18)
+ record(old,()=>Race.end(old))
+ assert.equal(old.replay.version,2)
+ const rebuilt=Replay.frames(old.replay).at(-1)
+ assert.equal(rebuilt.life,old.life)
+ assert.deepEqual(rebuilt.enemy,old.enemy)
+})
+
+test('a clock expiry between attacks cannot add damage to the replay',()=>{
+ const b=begin('Aggro',false)
+ record(b,()=>Race.end(b,true))
+ const partial=Replay.cutoff(b)
+ assert.deepEqual(partial.moves,[['end',true]])
+ const end=Replay.frames(partial).at(-1)
+ assert.equal(end.life,20)
+ assert.equal(end.pending,'response')
+ assert.equal(end.turn,1)
+})

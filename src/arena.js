@@ -109,6 +109,7 @@ const Arena = (() => {
     return '<section class="duels shell duel-centered"><div class="box stack"><div class="duel-sigil">'+icon('cards',34)+'</div>'+
       '<span class="eyebrow">Turn '+m.view.turn+' · '+(m.view.phase==='main'?'Main phase':'Choose blocks')+'</span>'+
       '<h2>Pass to '+esc(seatName(m,m.seat))+'</h2><p>Both hands are hidden. Reveal your cards when the device is yours.</p>'+
+      '<div class="row wrap center">'+m.view.players.map((p,i)=>'<b>'+esc(seatName(m,i))+' · <span data-life="'+i+'">'+p.life+'</span> life</b>').join('')+'</div>'+
       actionBtn('reveal',icon('eye')+'Reveal my hand','btn primary')+actionBtn('park','Pause duel','duel-help')+'</div></section>'
   }
   function take(m,input){
@@ -175,7 +176,7 @@ const Arena = (() => {
       '<div class="row">'+actionBtn('rules',icon('help',16)+'Rules','glass')+(m.local?actionBtn('park','Pause','glass'):'')+'</div></div>'+
       '<div class="play-map"><div class="arena">'+side(m,1-m.seat)+'<div class="between combat wrap"><b>'+who+'</b>'+
       '<span>'+(preview?'Take '+preview.damage+' · Lose '+preview.blockLosses+' · Defeat '+preview.attackLosses:main?(me.landPlayed?'Land played':'Land available'):v.attackers.length+' attacking')+'</span></div>'+
-      side(m,m.seat)+'<div class="between wrap"><small>'+tip+'</small>'+(mine&&main&&me.board.some(c=>c.ready&&!c.tapped)?actionBtn('all',attacks.length?'Hold all':'Attack all','btn'):mine&&!main?actionBtn('clear','Reset blocks','btn'):'')+'</div></div>'+
+      (preview?lethalAlert(me.life,preview.damage):'')+side(m,m.seat)+'<div class="between wrap"><small>'+tip+'</small>'+(mine&&main&&me.board.some(c=>c.ready&&!c.tapped)?actionBtn('all',attacks.length?'Hold all':'Attack all','btn'):mine&&!main?actionBtn('clear','Reset blocks','btn'):'')+'</div></div>'+
       '<aside class="turn-panel"><div class="turn-title">'+icon('history')+'<h3>Turn log</h3><span class="follow">'+(m.local?'Local':'Live')+'</span>'+
       btn('latest','Latest '+icon('down',12),'jump')+actionBtn('log',icon('expand',16)+'<span class="duel-sr">Full log</span>','expand-log')+
       '</div><div id="turnFeed" role="log" tabindex="0" aria-label="Duel log">'+log(m)+'</div></aside>'+
@@ -191,11 +192,11 @@ const Arena = (() => {
     const results=order.map(i=>{
       const winner=i===v.winner
       const mark=winner?'Winner':v.winner===null?'Draw':'Defeat'
-      return '<div class="duel-score'+(winner?' won':'')+'"><small>'+mark+'</small><b>'+esc(seatName(m,i))+(!m.local&&m.seat===i?' (you)':'')+'</b><span>'+icon('heart',15)+' '+v.players[i].life+' life</span></div>'
+      return '<div class="duel-score'+(winner?' won':'')+'"><small>'+mark+'</small><b>'+esc(seatName(m,i))+(!m.local&&m.seat===i?' (you)':'')+'</b><span>'+icon('heart',15)+' <span data-life="'+i+'">'+v.players[i].life+'</span> life</span></div>'
     }).join('')
     const delta=m.delta==null?'':(m.delta>=0?'+':'')+m.delta+' rating'
     return '<section class="duels shell duel-centered"><div class="box stack"><div class="duel-sigil">'+icon('trophy',34)+'</div><span class="eyebrow">'+
-      (m.local?'Pass & play':m.ranked?'Ranked':'Friendly')+' · Turn '+v.turn+'</span><h2>'+heading+'</h2><div class="duel-scores">'+results+'</div>'+
+      (m.local?'Pass & play':m.ranked?'Ranked':'Friendly')+' · Turn '+v.turn+'</span><h2>'+heading+'</h2><div class="duel-scores">'+results+'</div>'+Outcome.duel(m)+
       (m.ranked?'<b class="gold">'+esc(delta)+'</b>':'')+combatRecap(v.lastCombat)+
       (v.review?(m.local?m.players.map((person,i)=>btn('report-duel:'+i,'Review '+esc(person.name)+'’s game','btn')).join(''):btn('report-duel',icon('chart',16)+'Match review','btn')):'<small>Decision recording was unavailable for this duel.</small>')+actionBtn('log','Review turn log')+actionBtn('leave','Back to lobby','btn primary',Online.busy)+'</div></section>'
   }
