@@ -6,7 +6,7 @@ const Academy = (() => {
   const lessons = [
     {
       title:'Read a creature', skill:combat,
-      setup:'A creature’s first number is its power, the damage it normally deals in combat. The second is its toughness, the damage it takes to destroy it in one turn.',
+      setup:'Look at the pair of numbers at the bottom right. The first is power, the damage a creature normally deals in combat. The second is toughness, the damage it takes to destroy it in one turn.',
       task:'Which creature deals the most damage if unblocked?',
       cards:['Briar Scout','Sparkfox','Crownstag'], keys:['3'],
       hint:'Compare the numbers to the left of the slash.',
@@ -18,15 +18,16 @@ const Academy = (() => {
       task:'Your battlefield is empty. Which card can start paying for your spells?',
       cards:['Cinder Burst','Forest','Briar Scout'], keys:['2'],
       hint:'Find the land. Spells have a mana cost at the top right.',
-      why:'Play Forest, then tap it for green mana. The other two cards both need mana. Drawstep simplifies color requirements during playtests.'
+      why:'Play Forest, then tap it for green mana. That pays for Briar Scout. Cinder Burst needs red mana. Drawstep playtests simplify color requirements.'
     },
     {
-      title:'Cast a creature', skill:mana, available:2,
-      setup:'You have 2 mana. The number in the top-right circle is the cost. The two numbers at the bottom are power and toughness. This exercise uses generic mana, so any color works.',
+      title:'Cast a creature', skill:mana, available:'{R}{G}',
+      setup:'You have one red mana and one green mana. Read the cost at the top right. Match each colored symbol, then pay the number with any remaining mana. Power and toughness are at the bottom right.',
       task:'Choose the highest power you can put on the battlefield now.',
       cards:['Emberclaw','Briar Scout','Ashwing'], keys:['1'],
-      hint:'Eliminate anything costing more than two, then compare power.',
-      why:'Ashwing is a 5/4 but costs 4 mana. You only have 2. Of the creatures you can cast, Emberclaw has 3 power and Briar Scout has 1.'
+      payments:['Spend red on the red symbol and green on the generic cost. You have no mana left.','Spend green and keep your red mana.','You are 2 mana short. After paying red, you need three more mana and have only one green.'],
+      hint:'Each colored symbol costs one mana. Add the number, then compare the power of the creatures you can afford.',
+      why:'Spend red and green to cast Emberclaw for 3 power. Briar Scout costs just one green but has only 1 power. Ashwing has 5 power, but you need 4 mana to cast it.'
     },
     {
       title:'Know when to attack', skill:timing,
@@ -89,15 +90,15 @@ const Academy = (() => {
   const puzzles = [
     {
       title:'Six to finish', skill:combat, level:'Warm-up',
-      setup:'Opponent at 6 life. No blockers. Your two creatures are ready and you have one mana for Cinder Burst, which deals 3 to the opponent.',
+      setup:'Opponent at 6 life. No blockers. Your two creatures are ready and you have one red mana for Cinder Burst, which deals 3 to the opponent.',
       task:'Select exactly two actions that win this turn.',
       cards:['Cinder Burst','Sparkfox','Emberclaw'], notes:['Cast','Attack','Attack'], keys:['13','31'],
       hint:'Add the power of each attacker to the spell’s damage.',
       why:'Emberclaw and Cinder Burst deal exactly 6 in either order. Both creatures together deal 5. Sparkfox plus the burn spell also falls one short.'
     },
     {
-      title:'Spend every point', skill:mana, level:'Warm-up',
-      setup:'You have three mana. The opponent has an empty battlefield and no interaction. Build the highest total power for your next turn.',
+      title:'Spend every point', skill:mana, level:'Warm-up', available:'{R}{R}{G}',
+      setup:'You have two red mana and one green mana. The opponent has an empty battlefield and no interaction. Build the highest total power for your next turn.',
       task:'Pick two creatures you can cast together.',
       cards:['Fernblade','Sparkfox','Emberclaw','Crownstag'], keys:['23','32'],
       hint:'A two-mana play plus a one-mana play spends exactly three.',
@@ -144,8 +145,8 @@ const Academy = (() => {
       why:'Briar Snare has no opposing target here. The burn spell still reaches the opponent and Sparkfox can force an answer. Reconsider if you see a creature next game.'
     },
     {
-      title:'Through the counter', skill:strategy, level:'Advanced',
-      setup:'The opponent has 3 life and can counter exactly one spell. Your two burn spells each deal 3 to the opponent. You have three mana and no attackers. Verdant Rush draws only lands.',
+      title:'Through the counter', skill:strategy, level:'Advanced', available:'{R}{R}{G}',
+      setup:'The opponent has 3 life and can counter exactly one spell. Your two burn spells each deal 3 to the opponent. You have two red mana, one green mana and no attackers. Verdant Rush draws only lands.',
       task:'Choose a two-spell sequence that guarantees a win.',
       cards:['Scorch Trail','Verdant Rush','Cinder Burst'], keys:['13','31'],
       hint:'Could either spell win on its own if the other is countered?',
@@ -294,19 +295,20 @@ const Academy = (() => {
   }
   function inspectLesson(q,j,after=false){
     const c=Decks.profile(q.cards[j]),temp=q.temporary?.[j]
-    const stats=c.kind==='threat'?'<div class="stats">'+stat(c.cost,'Mana cost')+stat(c.power,'Power')+stat(c.toughness,'Toughness')+'</div>':''
-    const cost=c.kind==='land'?'Playing a land costs no mana.':c.name+' costs '+c.cost+' mana.'
-    const explanation=c.kind==='threat'?' The '+c.power+'/'+c.toughness+' means it normally deals '+c.power+' damage in combat. Taking '+c.toughness+' damage in one turn is lethal to it.':' '+effects[c.kind]
-    const can=q.available==null?'':c.cost>q.available?'You are '+(c.cost-q.available)+' mana short.':'You can cast it with '+q.available+' mana and have '+(q.available-c.cost)+' left.'
+    const stats=c.kind==='threat'?'<div class="stats">'+stat(ManaCost.inline(c),'Mana cost')+stat(c.power,'Power')+stat(c.toughness,'Toughness')+'</div>':''
+    const cost=c.kind==='land'?'Playing a land costs no mana.':c.name+' costs '+c.cost+' mana ('+ManaCost.explain(c)+').'
+    const source=c.kind==='land'?ManaCost.source(c):''
+    const explanation=source?' Tap '+c.name+' for one '+source+' mana.':c.kind==='threat'?' The '+c.power+'/'+c.toughness+' means it normally deals '+c.power+' damage in combat. Taking '+c.toughness+' damage in one turn is lethal to it.':' '+effects[c.kind]
+    const payment=q.payments?.[j]
     const phase=(key,label,on)=>btn('academy-effect:Learn:'+key,label,'','aria-pressed="'+on+'"')
     const duration=temp?'<div class="ac-duration" data-index="'+j+'"><div>'+
       phase('now','This turn',!after)+phase('after','After cleanup',after)+'</div>'+
       '<section aria-live="polite"><b>'+icon('clock',16)+' '+esc(temp.name)+(after?' expired':' · Until end of turn')+'</b><p>'+esc(after?temp.expires:temp.effect+' This effect ends during cleanup.')+'</p></section></div>':''
     const note=q.notes?.[j]
     modal('Card details','<div class="card-details"><div class="detail-art">'+illustrated(c,after?null:temp)+'</div><div class="stack"><h3>'+esc(c.name)+'</h3>'+stats+
-      '<p>'+esc(cost+explanation)+'</p>'+(can?'<div class="rule-box"><b>'+can+'</b></div>':'')+duration+
-      (!temp&&note?'<p>In this exercise · '+esc(note)+'</p>':'')+
-      (q.skill===mana?'<small>In Magic, a number is generic mana. A colored symbol needs that color. For example, {2}{G} needs one green plus two more mana of any type. Drawstep simplifies most costs to a single number.</small>':'')+
+      '<p>'+esc(cost+explanation)+'</p>'+(payment?'<div class="rule-box"><b>'+esc(payment)+'</b></div>':'')+duration+
+      (!temp&&note&&!source?'<p>In this exercise · '+esc(note)+'</p>':'')+
+      (q.skill===mana?'<small>'+ManaCost.symbols('{2}{G}')+' needs one green and two mana of any type. A number is generic. '+ManaCost.symbols('{C}')+' specifically requires colorless mana.</small>':'')+
       btn('close','Back to question','btn primary')+'</div></div>',true)
   }
   function choices(q,s,tab){
@@ -365,7 +367,7 @@ const Academy = (() => {
       (progress().done[key(q)]?'<small class="gold">'+icon('check',14)+' Solved</small>':'<small>+'+worth(q)+' XP</small>')+'</div>'+
       '<h2>'+esc(q.title)+'</h2><p>'+esc(q.setup)+'</p>'+
       (q.temporary?'<div class="ac-key">'+icon('clock',16)+' The clock marks a temporary effect. Tap the card to see when it ends.</div>':
-       q.available?'<div class="ac-key"><b>'+q.available+' mana available</b> <i></i><i></i></div>':'')+
+       q.available?'<div class="ac-key"><b>Mana available</b>'+ManaCost.symbols(q.available)+'</div>':'')+
       '<h3 id="academy-task" tabindex="-1">'+esc(q.task)+'</h3>'+choices(q,s,t)+response(q,s,t)+'</section>'+
       '<aside class="ac-path"><div class="between"><h3>'+(learn?'Your lessons':'Puzzle library')+'</h3><small>'+count+' / '+list.length+'</small></div>'+
       '<progress value="'+count+'" max="'+list.length+'" aria-label="Exercises solved"></progress>'+

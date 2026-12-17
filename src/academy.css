@@ -100,7 +100,6 @@
 .ac-clock{position:absolute;z-index:3;top:39%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;line-height:1.15;color:#c5f6ff;background:#081a29f2;padding:6px 8px;border-radius:8px;border:1px solid #91eaffaa;box-shadow:0 3px 12px #06081780;font-weight:650;font-size:13px;text-align:left;white-space:nowrap}
 .ac-clock small{display:block;color:#c2ebfc;font-size:11px;font-weight:400}
 .ac-key{display:flex;align-items:center;gap:7px;color:#bfeaf9;font-size:13px;margin-top:14px}
-.ac-key i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#c9c9d4 40%,#494952);box-shadow:0 0 8px #ffffff44}
 .ac-key b{margin-right:4px}
 .ac-duration{border:1px solid #86dfff44;border-radius:12px;background:#15222e;padding:12px}
 .ac-duration>div{display:flex;gap:4px;background:#101621;padding:4px;border-radius:8px}

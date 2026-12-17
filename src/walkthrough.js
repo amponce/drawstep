@@ -44,7 +44,7 @@ const Walkthrough=(()=>{
    if(c.kind==='unknown')return '<span class="walk-hidden">'+icon('cards',24)+'Draw</span>'
    const unit=zone!=='hand'
    return '<div class="walk-token" title="'+esc(c.name)+'" '+anchor(zone+i)+'>'+art(c.art)+
-    '<span>'+esc(c.name)+'</span><b>'+(unit?c.power+'/'+c.toughness:c.kind==='land'?'Land':c.cost+' mana')+'</b></div>'
+    '<span>'+esc(c.name)+'</span><b>'+(unit?c.power+'/'+c.toughness:c.kind==='land'?'Land':ManaCost.inline(c))+'</b></div>'
   })
   if(zone==='ally'&&frame().routes.some(r=>r.to==='summon'))slots.push('<div class="walk-slot" '+anchor('summon')+'>'+icon('plus',18)+'Summon</div>')
   return '<div class="walk-army walk-'+zone+'">'+(slots.join('')||(zone==='hand'?'<small>Empty hand</small>':'<small>Empty board</small>'))+'</div>'

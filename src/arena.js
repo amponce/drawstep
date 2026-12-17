@@ -131,7 +131,7 @@ const Arena = (() => {
     if(zone!=='hand')reason=c.tapped?'Tapped. Cannot block until it untaps.':c.ready?'Ready to attack on its owner’s turn.':'New creature. Can block now.'
     else if(!isMine(m)||view.phase!=='main')reason='Play cards during your own main phase.'
     else if(!playable)reason=c.kind==='land'?'You have already played a land.':view.players[mine].mana<c.cost?'You need more energy.':'No opposing creature to remove.'
-    modal('Card details','<div class="cols inspect">'+card(c,3)+'<div class="stack"><h3>'+esc(c.name)+'</h3><b class="gold">'+describe(c).replace('mana','energy')+'</b><p>'+help[c.kind]+'</p>'+
+    modal('Card details','<div class="cols inspect">'+card(c,3)+'<div class="stack"><h3>'+esc(c.name)+'</h3><b class="gold">'+describe(c).replace('mana','energy')+'</b>'+ManaCost.details(c,true)+'<p>'+help[c.kind]+'</p>'+
       (playable?actionBtn('play:'+i,c.kind==='land'?'Play land':'Play card','btn primary'):'<small>'+reason+'</small>')+'</div></div>')
   }
   function units(m,seat){

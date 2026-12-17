@@ -16,6 +16,12 @@ All game modes support guest play. To take progress to another device, choose **
 - If you edit the same deck offline on two devices, a conflicting revision is kept as a second deck. Open **Other saved note version** on a session to read conflicting notes. Check that sync is complete before clearing browser data. Pending edits stay in browser storage under the current account until confirmed.
 - A synced library holds up to 4 MiB, with up to 256 KiB per item, 250 main cards per deck, 400 recorded actions per game and 3,000 characters per note. If a save exceeds a limit, the affected item stays on the device and the sync status explains why.
 
+## Reading mana costs
+
+Spell costs appear at the top right. In the [casting lesson](https://drawstep-umber.vercel.app/#cast), Emberclaw costs `{1}{R}`. Pay one red and one mana of any type. A diamond means specifically colorless. Land symbols at the bottom show possible sources. Open a card for the breakdown or open Help for a symbol guide.
+
+The original decks use practice costs. Matched imports show printed symbols from the offline lookup. `src/mana-data.json` adds possible land outputs and split costs from the same Scryfall snapshot. Conditional land abilities can restrict actual production. Unknown cards use their generic practice cost. Playtests, replays and duels still pay the numeric profile total without checking colors, variable costs or split modes.
+
 ## Visual coaching
 
 [Open the walkthrough](https://drawstep-umber.vercel.app/#walkthrough) for the same turn played two ways. **Your play** shows the recorded choice. **Coach line** highlights the recommended cards and draws the cast, attack and block paths. Use the numbered steps, **Previous**, **Next** or automatic playback. In a recorded duel, hypothetical attacks show a defensive scenario, not a prediction of the opponent’s choices. All visualization is postgame. No branch writes to the original match.
@@ -76,6 +82,7 @@ python3 tests/test_modes.py
 python3 tests/test_coaches.py
 python3 tests/test_match_review.py
 python3 tests/test_visual_upgrade.py
+python3 tests/test_mana_cost.py
 python3 tests/test_accounts.py
 python3 tests/test_combat_fx.py
 python3 tests/test_multiplayer.py

@@ -169,7 +169,7 @@
     return '<div class="rp-cards">'+(cards.map((c,i)=>{
       const hand=zone==='hand'
       const usable=hand?engine.canPlay(b,i):zone==='board'&&c.ready
-      const tag=hand?describe(c):c.power+'/'+c.toughness+' · '+(c.attacking?'Attacking':c.ready?'Blocking':'New blocker')
+      const tag=hand?summaryCost(c):c.power+'/'+c.toughness+' · '+(c.attacking?'Attacking':c.ready?'Blocking':'New blocker')
       const info=thumb(c.art)+'<span><b>'+esc(c.name)+'</b><small>'+tag+'</small></span>'
       const control=active&&usable?replayButton((hand?'play:':'toggle:')+i,hand?'Play':c.attacking?'Hold':'Attack','rp-select'):''
       return '<div class="rp-card'+(control?' available':'')+'">'+info+control+'</div>'
